@@ -44,7 +44,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .et{font-size:15px;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .chips button{min-height:44px;border:1.5px solid var(--line);background:#fff;border-radius:22px;padding:0 14px;font-size:15px}
-.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}.chips button[aria-pressed=true] small{color:#d6ece4}
 .far{border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
 .far .chips{margin:8px 0 0}.far .chips button{min-width:44px;padding:0 8px}
 .far .riga{margin-top:10px}
@@ -62,7 +62,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .num{font-size:21px;font-weight:700;text-align:center;margin:10px 0}
 label.sw{display:flex;gap:12px;align-items:center;min-height:48px;font-size:16px}
 label.sw input{width:26px;height:26px;accent-color:var(--acc);flex:none}
-.maiu{text-transform:uppercase}.maiu::placeholder{text-transform:none}
+.maiu,input[type=text]:not(#p),textarea{text-transform:uppercase}input::placeholder,textarea::placeholder{text-transform:none}
 .sug{border:1.5px solid var(--acc);border-radius:10px;margin:0 0 12px;overflow:hidden}.sug button{display:flex;width:100%;gap:10px;justify-content:space-between;align-items:center;text-align:left;min-height:48px;padding:8px 12px;border:0;background:#fff;font-size:16px}.sug button+button{border-top:1px solid var(--line)}.sug small,.chips small,.vie small{color:var(--muted);font-size:14px}
 .ore{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.ore button{padding:0!important;border-radius:12px;min-height:48px;font-size:17px}
 select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%2354615b' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;padding-right:36px;text-overflow:ellipsis}.vie{margin:4px 0 12px}.vie .riga+.riga{margin-top:8px}.vie .b{text-align:left;font-weight:400;font-size:16px;line-height:1.3;padding:8px 14px}.vie .b.s{width:48px;flex:none;text-align:center;padding:0;font-size:22px}.vie .b[aria-pressed=true]{border-color:var(--acc);background:var(--acc2)}
@@ -14186,6 +14186,16 @@ function codifica(b){ let n = 0, k = 0, o = ""; for (const x of b){ n = (n << 8)
 function controllo(t){ let c = -1; for (let i = 0; i < t.length; i++){ c ^= t.charCodeAt(i); for (let j = 0; j < 8; j++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } c = (c ^ -1) >>> 0 & 0xFFFFF; return ALF[(c >> 15) & 31] + ALF[(c >> 10) & 31] + ALF[(c >> 5) & 31] + ALF[c & 31]; }
 const unisci = (...p) => { const o = new Uint8Array(p.reduce((s, x) => s + x.length, 0)); let i = 0; for (const x of p){ o.set(x, i); i += x.length; } return o; };
 async function comprimi(b){ if (!window.CompressionStream) return null; try { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); } catch (e){ return null; } }
+// stampatello. Il micro in maiuscolo e' uguale a una M: «100 µg» sembrerebbe «100 MG», percio' diventa «MCG»
+const MAI = t => String(t == null ? "" : t).replace(/[\u00b5\u03bc\u039c]/g, "MC").toUpperCase();
+function stampatello(t, comp){
+  if (!t || t.id === "p" || comp || !(t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && t.type === "text"))) return false;
+  const v = t.value, u = MAI(v); if (v === u) return false;
+  const a = MAI(v.slice(0, t.selectionStart)).length, b = MAI(v.slice(0, t.selectionEnd)).length; t.value = u; if (document.activeElement === t) try { t.setSelectionRange(a, b); } catch (e){} return true;
+}
+document.addEventListener("input", e => { stampatello(e.target, e.isComposing); }, true);
+// tastiere che compongono la parola (Android) o dettatura: si sistema appena la parola e' finita
+["compositionend", "change", "focusout"].forEach(n => document.addEventListener(n, e => { if (stampatello(e.target)) e.target.dispatchEvent(new Event("input", {bubbles: true})); }, true));
 const normU = u => u.trim().toUpperCase().replace(/[^A-Z0-9._-]/g, "").slice(0, 30);
 // dalla coppia nome utente + password si ricava la chiave che cifra i codici: la password non e' scritta nel QR
 async function preparaChiave(utente, password){
@@ -14196,15 +14206,15 @@ async function preparaChiave(utente, password){
 // solo le risposte sui farmaci ancora presenti: {id: [farmaco, sospeso, ultima dose, giorni, detto al paziente]}
 const redFlagDi = z => { const o = {}; Object.entries(z.sosp || {}).forEach(([id, q]) => { const r = REDFLAG.find(x => x.id === id); if (r && z.farmaci.some(f => haRF(r, normF(f.farmaco)))) o[id] = [q.farmaco, q.sospeso ? 1 : 0, q.ultima, q.giorni, q.detto ? 1 : 0]; }); return o; };
 function messaggio(z){
-  const p = {}; for (const k of ["cognome", "nome", "sesso", "data_nascita", "luogo_nascita", "codice_fiscale", "residenza", "peso", "letto", "cartella", "diagnosi", "intervento", "lateralita", "sintesi_clinica"]) if (String(z[k] || "").trim()) p[k] = String(z[k]).trim();
+  const p = {}; for (const k of ["cognome", "nome", "sesso", "data_nascita", "luogo_nascita", "codice_fiscale", "residenza", "peso", "letto", "cartella", "diagnosi", "intervento", "lateralita", "sintesi_clinica"]) if (String(z[k] || "").trim()) p[k] = (k === "sesso" || k === "data_nascita" || k === "lateralita" ? String(z[k]) : MAI(z[k])).trim();
   if (!z.pre && z.data_ricovero) p.data_ricovero = z.data_ricovero;
   const o = {t: z.creato, p};
-  const a = z.allTipo === "no" ? "NESSUNA NOTA" : z.allTipo === "si" ? String(z.allergie || "").trim() : ""; if (a) o.a = a;
+  const a = z.allTipo === "no" ? "NESSUNA NOTA" : z.allTipo === "si" ? MAI(z.allergie).trim() : ""; if (a) o.a = a;
   const f = z.farmaci.map(x => { const r = x.giorni, l = [x.via, x.farmaco, x.ore]; if (r.tipo !== "tutti" || r.dal > 1 || r.al > 0 || x.so) l.push(r.tipo === "pergiorno" ? {t: "p", d: r.dal, s: r.schema} : Object.assign({t: r.tipo[0], d: r.dal, a: r.al}, r.tipo === "ogni" ? {n: r.n} : {}, r.tipo === "elenco" ? {l: r.lista} : {}, x.so ? {so: 1} : {})); return l; }); if (f.length){ o.f = f; o.i = [z.ter.inizio, z.ter.fogli]; }
   const rfv = redFlagDi(z); if (Object.keys(rfv).length) o.s = rfv;
-  if (z.ter.alim.trim()) o.al = z.ter.alim.trim();
+  if (z.ter.alim.trim()) o.al = MAI(z.ter.alim).trim();
   if (z.pre) o.r = 1;
-  const c = String(z.consegne || "").split("\n").map(x => x.trim()).filter(Boolean); if (c.length) o.c = c;
+  const c = MAI(z.consegne).split("\n").map(x => x.trim()).filter(Boolean); if (c.length) o.c = c;
   return o;
 }
 const creaCodici = z => codiciDi(messaggio(z), "OBQ2");
@@ -14224,7 +14234,7 @@ function disegnaQR(t){ const q = qrcode(0, "M"); q.addData(t, "Alphanumeric"); q
 function finestra(h){ $("finC").innerHTML = h; $("fin").hidden = false; const f = $("finC").querySelector("input,select,button"); if (f) f.focus({preventScroll: true}); }
 function chiudiF(){ $("fin").hidden = true; $("finC").innerHTML = ""; }
 function chiedi(testo, si, fatto, rosso, altro, fattoAltro){ finestra(`<p id="finT">${esc(testo)}</p><button class="b ${rosso ? "r" : "p"}" id="finSi">${esc(si)}</button>${altro ? `<button class="b" id="finA">${esc(altro)}</button>` : ""}<button class="b" id="finNo">Annulla</button>`); $("finSi").onclick = () => { chiudiF(); fatto(); }; $("finNo").onclick = chiudiF; if (altro) $("finA").onclick = () => { chiudiF(); fattoAltro(); }; }
-function chiediNome(et, es, v, nota, fatto, esiste){ finestra(`<label class="f">${esc(et)}<input type="text" id="finN" maxlength="80" value="${esc(v)}" placeholder="${esc(es)}" autocomplete="off"></label>${nota ? `<p class="sub">${esc(nota)}</p>` : ""}<div class="msg" id="finE" role="alert"></div><button class="b p" id="finSi">Salva</button><button class="b" id="finNo">Annulla</button>`); let ok = ""; $("finNo").onclick = chiudiF; $("finSi").onclick = () => { const n = $("finN").value.trim(); if (!n){ $("finE").textContent = "Scrivi un nome."; return; } if (esiste && esiste(n) && ok !== n){ ok = n; $("finE").textContent = "Esiste già: premi di nuovo per sostituirlo."; return; } chiudiF(); fatto(n); }; }
+function chiediNome(et, es, v, nota, fatto, esiste){ finestra(`<label class="f">${esc(et)}<input type="text" id="finN" maxlength="80" value="${esc(v)}" placeholder="${esc(es)}" autocomplete="off" autocapitalize="characters"></label>${nota ? `<p class="sub">${esc(nota)}</p>` : ""}<div class="msg" id="finE" role="alert"></div><button class="b p" id="finSi">Salva</button><button class="b" id="finNo">Annulla</button>`); let ok = ""; $("finNo").onclick = chiudiF; $("finSi").onclick = () => { const n = MAI($("finN").value).trim(); if (!n){ $("finE").textContent = "Scrivi un nome."; return; } if (esiste && esiste(n) && ok !== n){ ok = n; $("finE").textContent = "Esiste già: premi di nuovo per sostituirlo."; return; } chiudiF(); fatto(n); }; }
 function vista(h, menu){ fermaCam(); $("casa").hidden = !op || !!menu; if (desta){ desta.release().catch(() => {}); desta = null; } M.innerHTML = h; scrollTo(0, 0); $("chi").textContent = op ? op.nome : ""; $("esci").hidden = !op; }
 const COSA_RESTA = `<div class="info"><b>Che cosa resta sul telefono</b><ul>
 <li>Ogni modifica si salva da sola in una copia <b>cifrata con le tue credenziali</b>: se l'app si chiude, riprendi da dove eri.</li>
@@ -14234,8 +14244,8 @@ const COSA_RESTA = `<div class="info"><b>Che cosa resta sul telefono</b><ul>
 <li>Le foto di tessere e fogli si perdono appena letti i dati.</li>
 <li>Restano diagnosi, farmaci, schemi e consegne che usi più spesso, senza pazienti.</li></ul></div>`;
 
-const CRED = b => `<form id="fa" autocomplete="off"><label class="f">Nome utente di OrthoBro<input type="text" id="u" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" value="${esc(op && !prova ? op.nome : "")}"></label>
-    <label class="f">Password di OrthoBro<input type="password" id="p" autocomplete="off"></label><label class="sw" style="margin:-4px 0 10px"><input type="checkbox" id="vedi"> <span>Mostra la password</span></label><button class="b p" id="entra">${b}</button></form><div class="msg" id="msg" role="status"></div>`;
+const CRED = b => `<form id="fa" autocomplete="off"><label class="f">Nome utente di OrthoBro<input type="text" id="u" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" value="${esc(op && !prova ? op.nome : "")}"></label>
+    <label class="f">Password di OrthoBro<input type="password" id="p" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></label><label class="sw" style="margin:-4px 0 10px"><input type="checkbox" id="vedi"> <span>Mostra la password</span></label><button class="b p" id="entra">${b}</button></form><div class="msg" id="msg" role="status"></div>`;
 function legaCred(poi){
   $("vedi").onchange = e => { $("p").type = e.target.checked ? "text" : "password"; };
   $("fa").onsubmit = async e => { e.preventDefault(); const u = $("u").value, p = $("p").value; if (!normU(u) || !p){ $("msg").textContent = "Scrivi nome utente e password."; return; } $("entra").disabled = true; await preparaChiave(u, p); poi(); };
@@ -14269,19 +14279,19 @@ function vElenco(){
     ${pazienti.length ? pazienti.map((z, i) => `<div class="paz"><div><b>${esc(((z.cognome || "") + " " + (z.nome || "")).trim() || "Senza nome")}</b><span class="sub">${esc(z.diagnosi || "diagnosi da scrivere")}</span></div><button class="b s" data-mod="${i}">Apri</button></div>`).join("") : `<p class="sub">Nessun paziente in attesa.</p>`}
     <button class="b p" id="nuovo" style="margin:6px 0 14px">Nuovo paziente</button>${pazienti.length ? `<p class="sub" id="salvato">${testoSalvato()}</p>` : ""}${prova ? `<button class="b" id="esempio" style="margin:0 0 14px">Paziente di esempio già compilato</button>` : ""}${COSA_RESTA}`);
   $("nuovo").onclick = () => { cur = vuoto(); pazienti.push(cur); segna(); vModo(); };
-  if ($("esempio")) $("esempio").onclick = () => { cur = Object.assign(vuoto(), {cognome: "Esempio", nome: "Bruna", sesso: "F", data_nascita: "1939-10-11", residenza: "Palermo", diagnosi: "Frattura collo femore sinistro", lateralita: "Sinistra", intervento: "Endoprotesi d'anca", sintesi_clinica: "Caduta accidentale in casa. Ipertensione, fibrillazione atriale.", allTipo: "si", allergie: "Penicillina", farmaci: [{farmaco: "BISOPROLOLO 2,5 MG", via: "orale", ore: [8], giorni: TUTTI()}, {farmaco: "RAMIPRIL 5 MG", via: "orale", ore: [20], giorni: TUTTI()}], consegne: "esami domani\necg oggi"}); pazienti.push(cur); vScheda(); };
+  if ($("esempio")) $("esempio").onclick = () => { cur = Object.assign(vuoto(), {cognome: "ESEMPIO", nome: "BRUNA", sesso: "F", data_nascita: "1939-10-11", residenza: "PALERMO", diagnosi: "FRATTURA COLLO FEMORE SINISTRO", lateralita: "Sinistra", intervento: "ENDOPROTESI D'ANCA", sintesi_clinica: "CADUTA ACCIDENTALE IN CASA. IPERTENSIONE, FIBRILLAZIONE ATRIALE.", allTipo: "si", allergie: "PENICILLINA", farmaci: [{farmaco: "BISOPROLOLO 2,5 MG", via: "orale", ore: [8], giorni: TUTTI()}, {farmaco: "RAMIPRIL 5 MG", via: "orale", ore: [20], giorni: TUTTI()}], consegne: "ESAMI DOMANI\nECG OGGI"}); pazienti.push(cur); vScheda(); };
   M.querySelectorAll("[data-mod]").forEach(b => b.onclick = () => { cur = pazienti[+b.dataset.mod]; vScheda(); });
 }
 function vuoto(){ return {creato: adesso(), pre: false, data_ricovero: oggi(), allTipo: "", allergie: "", farmaci: [], ter: {inizio: oggi(), fogli: 1, alim: ""}, sosp: {}, consegne: ""}; }
 
 // ---------------------------------------------------------------- scheda
-const campo = (k, et, x = "") => `<label class="f">${et}<input type="text" data-k="${k}" value="${esc(cur[k])}" autocomplete="off" autocorrect="off" spellcheck="false" ${x || 'autocapitalize="words"'}></label>`;
+const campo = (k, et, x = "") => `<label class="f">${et}<input type="text" data-k="${k}" value="${esc(cur[k])}" autocomplete="off" autocorrect="off" spellcheck="false" ${x || 'autocapitalize="characters"'}></label>`;
 const segm = (k, et, v) => `<div class="et" id="et_${k}">${et}</div><div class="seg" role="group" aria-labelledby="et_${k}">${v.map(([a, b]) => `<button type="button" data-s="${k}" data-v="${a}" aria-pressed="${String(cur[k] === undefined ? "" : cur[k]) === a}">${b}</button>`).join("")}</div>`;
 const ANAG = ph => { const z = cur; return `${campo("cognome", "Cognome *")}${campo("nome", "Nome *")}
     <label class="f">Data di nascita *<input type="text" id="nato" inputmode="numeric" placeholder="gg/mm/aaaa" maxlength="10" value="${itData(z.data_nascita)}" autocomplete="off"></label>
     ${segm("sesso", "Sesso", [["M", "Maschio"], ["F", "Femmina"]])}
-    ${campo("luogo_nascita", "Luogo di nascita (comune o Stato estero)", 'autocapitalize="words" placeholder="Scrivi le prime lettere"')}<div id="sugL" class="sug" hidden></div>
-    ${campo("codice_fiscale", "Codice fiscale", 'autocapitalize="characters" maxlength="16" class="maiu"')}<div id="cfS" role="status" style="margin:-4px 0 12px"></div>${campo("residenza", "Residente a", `autocapitalize="words" ${ph ? `placeholder="${ph}"` : ""}`)}`; };
+    ${campo("luogo_nascita", "Luogo di nascita (comune o Stato estero)", 'autocapitalize="characters" placeholder="Scrivi le prime lettere"')}<div id="sugL" class="sug" hidden></div>
+    ${campo("codice_fiscale", "Codice fiscale", 'autocapitalize="characters" maxlength="16" class="maiu"')}<div id="cfS" role="status" style="margin:-4px 0 12px"></div>${campo("residenza", "Residente a", `autocapitalize="characters" ${ph ? `placeholder="${ph}"` : ""}`)}`; };
 function legaAnag(){
   const z = cur;
   M.querySelectorAll("[data-k]").forEach(i => i.oninput = () => { z[i.dataset.k] = i.value; i.classList.remove("err-campo"); const k = i.dataset.k; if (k === "codice_fiscale"){ const v = i.value.toUpperCase().replace(/\s/g, ""); z.codice_fiscale = v; z.cfAuto = !v; if (v) daCF(v); } if (k === "luogo_nascita") luogoSug(); if (["codice_fiscale", "luogo_nascita", "cognome", "nome"].includes(k)) aggiornaCF(); conta(); });
@@ -14298,22 +14308,22 @@ function vScheda(){
   <div class="card"><h2>Ricovero</h2>${segm("pre", "Tipo", [["false", "Ricovero"], ["true", "Pre-ricovero"]])}
     <div id="ric" ${z.pre ? "hidden" : ""}><label class="f">Data di ricovero<input type="date" data-k="data_ricovero" value="${esc(z.data_ricovero)}"></label><div class="due">${campo("letto", "Letto")}${campo("cartella", "N. cartella")}</div></div></div>
   <div class="card" id="cFoto" ${z.pre ? "" : "hidden"}><h2>Patologie e farmaci di casa</h2><div id="msgFoto"></div><p class="sub">Il paziente ha un foglio stampato con l'elenco? Fotografalo: OrthoBro lo legge e tu confermi voce per voce.</p><button type="button" class="b p" id="bFoto" style="margin:0">Fotografa l'elenco</button></div>
-  <div class="card"><h2>Quadro clinico</h2>${campo("diagnosi", "Diagnosi", 'autocapitalize="sentences" placeholder="Bastano le iniziali: es. fratt collo"')}
+  <div class="card"><h2>Quadro clinico</h2>${campo("diagnosi", "Diagnosi", 'autocapitalize="characters" placeholder="Bastano le iniziali: es. fratt collo"')}
     ${segm("lateralita", "Lato", [["Destra", "Destra"], ["Sinistra", "Sinistra"], ["Bilaterale", "Bilaterale"]])}
-    ${campo("intervento", "Intervento proposto", 'autocapitalize="sentences"')}<div id="abInt"></div>${campo("peso", "Peso in kg", 'inputmode="decimal" maxlength="6"')}
-    <label class="f">Anamnesi e situazione clinica<textarea data-k="sintesi_clinica" autocomplete="off" spellcheck="false">${esc(z.sintesi_clinica)}</textarea></label></div>
+    ${campo("intervento", "Intervento proposto", 'autocapitalize="characters"')}<div id="abInt"></div>${campo("peso", "Peso in kg", 'inputmode="decimal" maxlength="6"')}
+    <label class="f">Anamnesi e situazione clinica<textarea data-k="sintesi_clinica" autocapitalize="characters" autocomplete="off" spellcheck="false">${esc(z.sintesi_clinica)}</textarea></label></div>
   <div class="card"><h2>Allergie</h2>${segm("allTipo", "Il paziente ha allergie?", [["no", "Nessuna nota"], ["si", "Sì"], ["", "Da chiedere"]])}
-    <div id="alq" ${z.allTipo === "si" ? "" : "hidden"}>${campo("allergie", "Quali", 'autocapitalize="sentences"')}</div></div>
+    <div id="alq" ${z.allTipo === "si" ? "" : "hidden"}>${campo("allergie", "Quali", 'autocapitalize="characters"')}</div></div>
   <div class="card" id="abFar" hidden></div>
   ${TERAPIA()}
-  <div class="card"><h2>Consegne per il reparto</h2><label class="f" style="margin-bottom:6px">Nuova consegna<input type="text" id="nuC" maxlength="200" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done" placeholder="es. cons card"></label><div class="sug" hidden></div>
-    <div class="et">Più usate</div><div class="chips" id="cr">${[...new Set(Object.entries(MEM.cons).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0].toLowerCase()).concat(["esami ematici domani", "ecg oggi", "rx torace domani", "consulenza cardiologica", "richiedere emazie"]))].slice(0, 8).map(x => `<button type="button">${esc(x)}</button>`).join("")}</div>
-    <label class="f">Una per riga<textarea data-k="consegne" id="cons" autocomplete="off" spellcheck="false">${esc(z.consegne)}</textarea></label></div>
+  <div class="card"><h2>Consegne per il reparto</h2><label class="f" style="margin-bottom:6px">Nuova consegna<input type="text" id="nuC" maxlength="200" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="es. cons card"></label><div class="sug" hidden></div>
+    <div class="et">Più usate</div><div class="chips" id="cr">${[...new Set(Object.entries(MEM.cons).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => MAI(x[0])).concat(["ESAMI EMATICI DOMANI", "ECG OGGI", "RX TORACE DOMANI", "CONSULENZA CARDIOLOGICA", "RICHIEDERE EMAZIE"]))].slice(0, 8).map(x => `<button type="button">${esc(x)}</button>`).join("")}</div>
+    <label class="f">Una per riga<textarea data-k="consegne" id="cons" autocapitalize="characters" autocomplete="off" spellcheck="false">${esc(z.consegne)}</textarea></label></div>
   <button class="b r" id="butta">Elimina questo paziente</button>
   <div class="barra"><div><div class="conta" id="conta" role="status"></div><div class="msg" id="msg" style="margin:0 0 6px;min-height:0;text-align:center"></div><div class="riga"><button class="b s" id="ind" style="min-height:50px">Elenco</button><button class="b p" id="fai">Crea il codice QR</button></div></div></div>`);
   legaAnag(); $("dTS").onclick = () => vTessera("ts"); $("dCI").onclick = () => vTessera("cie"); $("bFoto").onclick = vFoto;
   const C = k => M.querySelector(`[data-k="${k}"]`); suggerisci(C("diagnosi"), "d"); suggerisci(C("intervento"), "i"); suggerisci(C("allergie"), "a", null, true); suggerisci($("tAlim"), "l"); ["diagnosi", "intervento"].forEach(k => C(k).addEventListener("input", disegnaAbit));
-  const metti = t => { t = t.trim(); if (!t) return; $("cons").value = ($("cons").value.trim() ? $("cons").value.trim() + "\n" : "") + t; z.consegne = $("cons").value; $("nuC").value = ""; conta(); }; suggerisci($("nuC"), "c", metti); $("nuC").onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); metti($("nuC").value); $("nuC").blur(); } }; $("nuC").onchange = () => setTimeout(() => metti($("nuC").value), 250);
+  const metti = t => { t = MAI(t).trim(); if (!t) return; $("cons").value = ($("cons").value.trim() ? $("cons").value.trim() + "\n" : "") + t; z.consegne = $("cons").value; $("nuC").value = ""; conta(); }; suggerisci($("nuC"), "c", metti); $("nuC").onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); metti($("nuC").value); $("nuC").blur(); } }; $("nuC").onchange = () => setTimeout(() => metti($("nuC").value), 250);
   $("cr").querySelectorAll("button").forEach(b => b.onclick = () => { const t = $("cons"); t.value = (t.value.trim() ? t.value.trim() + "\n" : "") + b.textContent; z.consegne = t.value; conta(); });
   $("ind").onclick = vElenco;
   $("butta").onclick = () => chiedi("Eliminare i dati di questo paziente dal telefono?", "Elimina", () => { pazienti = pazienti.filter(x => x !== z); segna(); vElenco(); }, true);
@@ -14416,7 +14426,7 @@ const TERAPIA = () => `<div class="card" id="cTer"><h2>Foglio terapia</h2>
     <div class="due"><label class="f">Data di inizio<input type="date" id="tInizio" value="${esc(T().inizio)}"></label>
     <label class="f">Numero di fogli<select id="tFogli">${Array.from({length: 10}, (_, i) => `<option value="${i + 1}" ${T().fogli === i + 1 ? "selected" : ""}>${i + 1} (${(i + 1) * 4} gg)</option>`).join("")}</select></label></div>
     <p class="sub" id="tPeriodo"></p>
-    <label class="f">Alimentazione<input type="text" id="tAlim" value="${esc(T().alim)}" autocomplete="off" autocapitalize="sentences"></label>
+    <label class="f">Alimentazione<input type="text" id="tAlim" value="${esc(T().alim)}" autocomplete="off" autocapitalize="characters"></label>
     <label class="f" style="margin-bottom:8px">Schemi salvati<select id="selSch"></select></label><div id="schVede"></div>
     <div class="riga"><button type="button" class="b" id="schOk">Applica</button><button type="button" class="b" id="schNo">Elimina</button></div><div class="msg" id="msgSch" role="status"></div></div>
   <div class="card" id="cFar"><h2 id="titForm">Aggiungi un farmaco</h2>
@@ -14454,7 +14464,7 @@ function anteG(){
   const g = giorniDi(r, giorniTot()); $("gAnt").textContent = g.length ? "Giorni di somministrazione: " + g.map(x => `${x} (${dataG(x)})`).join(", ") : "Nessun giorno nel periodo impostato.";
 }
 function pulisciF(){ edit = -1; notaVia = ""; $("fNome").value = ""; $("fFreq").value = "?"; mettiOre([]); mettiGiorni({}); $("titForm").textContent = "Aggiungi un farmaco"; $("fOk").textContent = "Aggiungi al foglio"; $("fAnn").hidden = true; $("errF").textContent = ""; $("sug").hidden = true; $("fRic").checked = true; schemiF(); piuUsati(); }
-const nomeF = () => $("fNome").value.replace(/\s+/g, " ").trim().toUpperCase();
+const nomeF = () => MAI($("fNome").value).replace(/\s+/g, " ").trim();
 function prendi(x){ $("fVia").value = x.via; $("fNome").value = x.nome; $("sug").hidden = true; $("errF").textContent = ""; notaVia = ""; schemiF(); piuUsati(); }
 function piuUsati(){
   if (nomeF()){ $("piu").innerHTML = ""; return; }
@@ -14546,7 +14556,7 @@ const MESI = "ABCDEHLMPRST", OMO = "LMNPQRSTUV", DISP = [1, 0, 5, 7, 9, 13, 15, 
 const normL = t => String(t || "").normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
 let _luoghi = null;
 function luoghi(){ return _luoghi || (_luoghi = $("elencoLuoghi").textContent.trim().split("\n").map(x => { const [codice, nome, prov, da, a, alt] = x.split(";"); return {codice, nome, prov, da, a, ch: normL(nome), alt: alt ? normL(alt) : ""}; })); }
-const etiL = v => `${v.nome} (${v.prov})`;
+const etiL = v => `${v.nome} (${v.prov})`.toUpperCase();
 function validoL(v, nato){ const n = String(nato || "").replace(/-/g, ""); return !n || ((!v.da || v.da <= n) && (!v.a || n <= v.a)); }
 function cercaL(testo, nato, max = 6){
   const m = /^\s*(.*?)\s*\(\s*([A-Za-z]{2})\s*\)\s*$/.exec(testo || ""), k = normL(m ? m[1] : testo), pr = m ? m[2].toUpperCase() : ""; if (!k) return [];
@@ -14622,7 +14632,7 @@ function mostraCodici({titolo, codici, passi, fine, finche, ricevuto, credenzial
     vista(`${BANNER()}<h1>${esc(titolo)}</h1><div class="qr">${disegnaQR(codici[i])}</div>
       <div class="num" role="status">${n === 1 ? "Codice unico" : `Codice ${i + 1} di ${n}`}</div>
       ${n > 1 ? `<div class="riga" style="margin-bottom:14px"><button class="b" id="pre" ${i ? "" : "disabled"}>Indietro</button><button class="b p" id="suc" ${i < n - 1 ? "" : "disabled"}>Avanti</button></div>` : ""}
-      <div class="card"><ol><li>${passi}</li><li>Luminosità dello schermo al massimo, telefono a 10-15 cm dal lettore.</li><li>${n > 1 ? `Dopo ogni bip premi «Avanti», ${finche}.` : fine}</li></ol></div>
+      <div class="card"><ol><li>${passi}</li><li>Luminosità dello schermo al massimo, telefono a 10-15 cm dal lettore, oppure davanti alla webcam (OrthoBro 4.8).</li><li>${n > 1 ? `Dopo ogni bip premi «Avanti», ${finche}.` : fine}</li></ol></div>
       <button class="b p" id="ok">Il computer ha ricevuto: cancella</button>${prova ? "" : `<button class="b" id="cre">Correggi le credenziali</button>`}<button class="b" id="mod">${indietro[0]}</button>`);
     if ($("cre")) $("cre").onclick = credenziali;
     if (n > 1){ $("pre").onclick = () => { i--; mostra(); }; $("suc").onclick = () => { i++; mostra(); }; }
@@ -14771,7 +14781,7 @@ function nuovaC(p, y){
     <label class="sw"><input type="checkbox" id="nC"> <span>Critica</span></label><div class="msg" id="nE" role="alert"></div><button type="button" class="b p" id="nOk">Aggiungi</button><button type="button" class="b" id="nNo">Annulla</button>`);
   let g = "n"; const F = $("finC"); suggerisci($("nT"), "c"); F.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { $("nT").value = b.dataset.c; }); F.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { g = b.dataset.g; F.querySelectorAll("[data-g]").forEach(q => q.setAttribute("aria-pressed", q === b)); $("nDb").hidden = g !== "x"; });
   $("nNo").onclick = chiudiF; $("nOk").onclick = () => {
-    const t = $("nT").value.replace(/\s+/g, " ").trim().toUpperCase(); if (!t){ $("nE").textContent = "Scrivi la consegna."; return; }
+    const t = MAI($("nT").value).replace(/\s+/g, " ").trim(); if (!t){ $("nE").textContent = "Scrivi la consegna."; return; }
     per = g === "n" ? null : g === "x" ? $("nD").value : piuGG(oggi(), +g); if (g === "x" && !per){ $("nE").textContent = "Scegli il giorno."; return; }
     const id = [...crypto.getRandomValues(new Uint8Array(5))].map(b => b.toString(16).padStart(2, "0")).join(""); foglio.n.push([p[0], id, t, $("nC").checked ? 1 : 0, per, adesso()]); segna(); chiudiF(); vFoglio(y); };
 }
@@ -14978,7 +14988,7 @@ const DI_CHI = {f: /^(terapi[ae]\b.*|tp\.?|t\.?d\.?|farmac[oi]\b.*|medicinal.*|a
 const SA_PAT = /ipertens|diabet|cardiopat|bpco|\basma|fibrillaz|ictus|infart|ischem|insufficien|dislipid|ipercolest|ipotiroid|ipertiroid|osteopor|artros|artrit|epatop|epatit|cirros|scompenso|parkinson|alzheimer|demenza|epiless|depress|ansi[ao]|ernia|gastrit|reflusso|ulcera|neoplas|carcinom|tumor|k\.? |ipertrof|prostat|nefropat|dialisi|anemia|gotta|iperuric|obesit|glaucom|catarat|trombo|embol|valvulop|stenosi|aritmi|pacemaker|pace-maker|bypass|by-pass|stent|ptca|angina|vasculop|polineur|neuropat|sindrome|psorias|celiach|fumator|colecist|appendic|intervento|protesi|frattur|pregress/i;
 // orari e giorni scritti sul foglio. o = null: non detto, da completare a mano
 function quandoF(s){
-  s = " " + s.toUpperCase().replace(/½/g, "1/2").replace(/\s+/g, " ") + " "; const r = {o: null, giorni: null, bis: false, q: "", strano: ""};
+  s = " " + s.replace(/[\u00b5\u03bc]/g, "MC").toUpperCase().replace(/½/g, "1/2").replace(/\s+/g, " ") + " "; const r = {o: null, giorni: null, bis: false, q: "", strano: ""};
   if (/AL BISOGNO|A\.B\.|SE (DOLORE|FEBBRE|NECESSARIO)|\bPRN\b/.test(s)) r.bis = true;
   if (/ALTERN[IO]|UN GIORNO S[IÌ]/.test(s)) r.giorni = {...TUTTI(), tipo: "alterni"};
   else if (/SETTIMAN|\/\s*SETT\b|\bA SETT\b/.test(s)) r.strano = "una volta a settimana: scegli il giorno di inizio", r.giorni = {...TUTTI(), tipo: "ogni", n: 7};
@@ -14997,7 +15007,7 @@ function quandoF(s){
   if (r.strano && !r.bis) r.o = null; return r;
 }
 const viaF = s => { s = " " + s.toUpperCase() + " "; return /\bE\.?V\.?\b|ENDOVEN/.test(s) ? "ev" : /\bI\.?M\.?\b|INTRAMUSC/.test(s) ? "im" : /\bS\.?C\.?\b|SOTTOCUT|INSULIN|LANTUS|HUMALOG|NOVORAPID|TOUJEO|ABASAGLAR|TRESIBA|APIDRA|CLEXANE|INHIXA|ENOXAPARIN|OZEMPIC|TRULICITY|VICTOZA|MOUNJARO|PROLIA|DENOSUMAB/.test(s) ? "sc" : /PUFF|INAL|SPRAY|COLLIRIO|CEROTT|CREMA|GEL\b|POMATA|SPRUZZ|AEROSOL|TRANSDERM/.test(s) ? "altro" : "orale"; };
-const doseDi = m => m ? (m[1].replace(/[.\s](?=\d{3})/g, "").replace(".", ",") + (m[2] || "").replace(/\s/g, "").replace(/\./g, ",")) + (m[3] === "%" ? "%" : " " + m[3].toUpperCase().replace(/U\.?I\.?/, "UI").replace("µG", "MCG").replace(/^GR$/, "G")) + (m[4] || "").replace(/\s/g, "").toUpperCase() : "";
+const doseDi = m => m ? (m[1].replace(/[.\s](?=\d{3})/g, "").replace(".", ",") + (m[2] || "").replace(/\s/g, "").replace(/\./g, ",")) + (m[3] === "%" ? "%" : " " + m[3].replace(/[\u00b5\u03bc\u039c]/, "MC").toUpperCase().replace(/U\.?I\.?/, "UI").replace(/^GR$/, "G")) + (m[4] || "").replace(/\s/g, "").toUpperCase() : "";
 const togliSegni = t => t.replace(/^[\s\-–—•*·»«"'“”‘’|=~_.,:;°>]+/, "").replace(/^(?:\d{1,2}\s*[).\]]\s+|[lI|o]\s*[).]\s+|o\s+(?=[A-Z]))/, "").replace(/^[\s\-–—•*·»«"“”‘’|=~_.,:;°>]+/, "").replace(/[\s|_\-–—;,.]+$/, "").trim();
 function sezioneDi(t){
   const n = t.replace(/^[^A-Za-zÀ-ÿ]+/, "").trim(), m = /^([^:]{2,60}):\s*(.*)$/.exec(n), testa = (m ? m[1] : n).trim();
@@ -15059,7 +15069,7 @@ function doseStrana(nome, dose){
   const m = /^(\d+(?:,\d+)?) (MG|MCG|G)$/.exec(dose); if (!m) return ""; const k = nudo(nome.split(" ")[0]), r = Object.keys(DOSAGGI).find(x => k.startsWith(x)), n = +m[1].replace(",", ".") * (m[2] === "G" ? 1000 : 1);
   if (/^0\d/.test(m[1]) || (r && !DOSAGGI[r].includes(n))) return (r ? "di solito " + DOSAGGI[r].slice(0, 6).join(" - ").replace(/\./g, ",") : "virgola persa?"); return "";
 }
-const NETTA = 60, unita = t => t.replace(/(\d)\s*(?:mqg|mq|m9|rng|mgq|mg0)(?![a-z0-9])/gi, "$1 mg").replace(/(\d)\s*(?:meg|mog|mcq|rncg)(?![a-z0-9])/gi, "$1 mcg");
+const NETTA = 60, unita = t => t.replace(/[\u00b5\u03bc]/g, "mc").replace(/(\d)\s*(?:mqg|mq|m9|rng|mgq|mg0)(?![a-z0-9])/gi, "$1 mg").replace(/(\d)\s*(?:meg|mog|mcq|rncg)(?![a-z0-9])/gi, "$1 mcg");
 // dalla foto del foglio alle proposte; ogni dose si rilegge da sola sulla sua riga: se le due letture non coincidono resta vuota
 async function leggiElenco(foto, avanza = () => {}){
   const s = Math.min(2.2, Math.max(.5, 2100 / Math.min(foto.width, foto.height))), tela = pareggia(raddrizza(ritaglia(foto, 0, 0, foto.width, foto.height, s)), [80, 80]); avanza(.1); await new Promise(r => setTimeout(r));
@@ -15169,7 +15179,7 @@ async function vTessera(tipo){
   vista(`${BANNER()}<h1>${ts ? "Tessera sanitaria" : "Carta d'identità"}</h1><p class="sub">${ts ? "Inquadra il davanti, quello con cognome e nome." : "Inquadra il retro, quello con le tre righe di lettere e frecce in fondo."}</p><div class="cam tess"><video id="vid" playsinline muted autoplay></video><i></i><p>${ts ? "Riempi la cornice con la tessera" : "Riempi la cornice con la carta"}</p></div>
     <p id="camS" role="status" style="margin-bottom:12px">Apro la telecamera…</p><div class="msg" id="camE" role="alert"></div><button class="b p" id="tOk" disabled>Usa quello che hai letto</button><button class="b" id="tMano">Scrivo a mano</button>${prova ? `<button class="b" id="tFin">Usa una tessera di esempio</button>` : ""}`);
   cam = r; $("tMano").onclick = vScheda; const fine = o => { fermaCam(); vControlla(o, tipo); }; $("tOk").onclick = () => fine(accorpa(r.letti));
-  if ($("tFin")) $("tFin").onclick = () => fine({cognome: "ESEMPIO", nome: "BRUNA", sesso: "F", data_nascita: "1939-10-11", stampata: "1939-10-11", luogo_nascita: "Palermo (PA)", codice_fiscale: calcolaCF({cognome: "Esempio", nome: "Bruna", sesso: "F", data_nascita: "1939-10-11", luogo_nascita: "Palermo (PA)"}), residenza: ts ? "" : "VIA DELLE PROVE, 12 PARTINICO (PA)", volte: {}});
+  if ($("tFin")) $("tFin").onclick = () => fine({cognome: "ESEMPIO", nome: "BRUNA", sesso: "F", data_nascita: "1939-10-11", stampata: "1939-10-11", luogo_nascita: "PALERMO (PA)", codice_fiscale: calcolaCF({cognome: "Esempio", nome: "Bruna", sesso: "F", data_nascita: "1939-10-11", luogo_nascita: "PALERMO (PA)"}), residenza: ts ? "" : "VIA DELLE PROVE, 12 PARTINICO (PA)", volte: {}});
   try { if (!await accendi(r, 2560, 1440)) return; $("camS").textContent = "Preparo il lettore…"; await motore("ita"); if (!ts) await motore("mrz"); } catch (e){ if (r.vivo){ $("camS").textContent = ""; $("camE").textContent = erroreCam(e); } return; }
   if (!r.vivo) return; $("camS").textContent = "Tieni ferma la tessera: leggo da solo."; const v = $("vid"); let giri = 0, barre = null; try { if (window.BarcodeDetector && (await BarcodeDetector.getSupportedFormats()).includes("code_39")) barre = new BarcodeDetector({formats: ["code_39"]}); } catch (e){}
   while (r.vivo){
@@ -15232,8 +15242,8 @@ function completaF(f, poi){
     <p class="sub">Per giorni particolari scegli «Tutti i giorni» e correggi poi dal foglio terapia.</p><div class="msg" id="kE" role="alert"></div><button type="button" class="b p" id="kOk">Conferma</button><button type="button" class="b" id="kNo">Annulla</button>`);
   const sm = f.simile || !f.noto ? similiF(f.n) : []; if (sm.length){ $("kS").hidden = false; $("kS").innerHTML = sm.map((x, i) => `<button type="button" data-i="${i}"><span>${esc(x)}</span><small>${i ? "" : "forse questo"}</small></button>`).join(""); $("kS").querySelectorAll("button").forEach(b => b.onclick = () => { $("kN").value = sm[+b.dataset.i]; $("kS").hidden = true; }); }
   $("kG").value = tg; const dis = () => { $("kO").innerHTML = O.map(o => `<button type="button" data-o="${o}" aria-pressed="${ore.includes(o)}">${o}</button>`).join("") + `<button type="button" data-b="1" style="grid-column:span 3" aria-pressed="${!!bis}">Al bisogno</button>`; $("kO").querySelectorAll("[data-o]").forEach(b => b.onclick = () => { const o = +b.dataset.o; ore = ore.includes(o) ? ore.filter(x => x !== o) : ore.concat(o).sort((p, q) => p - q); if (ore.length) bis = false; dis(); }); $("kO").querySelector("[data-b]").onclick = () => { bis = !bis; if (bis) ore = []; dis(); }; }; dis();
-  $("kNo").onclick = chiudiF; $("kOk").onclick = () => { const n = $("kN").value.replace(/\s+/g, " ").trim().toUpperCase(), d = $("kD").value.replace(/\s+/g, " ").trim().toUpperCase(), e = t => { $("kE").textContent = t; }; if (n.length < 3) return e("Scrivi il nome del farmaco."); if (!ore.length && !bis) return e("Tocca gli orari, oppure «Al bisogno»."); if ($("kG").value === "?") return e("Scegli i giorni.");
-    if (!d && !senza){ senza = true; return e("Manca la dose. Se sul foglio non c'è, premi di nuovo «Conferma»."); } Object.assign(f, {n, d, q: $("kQ").value.replace(/\s+/g, " ").trim().toUpperCase(), via: $("kV").value, o: ore, bis, noto: true, giorni: {...TUTTI(), tipo: $("kG").value, ...($("kG").value === "ogni" ? {n: 7} : {})}, simile: "", strano: "", dose_: "", st: "ok"}); chiudiF(); poi(); };
+  $("kNo").onclick = chiudiF; $("kOk").onclick = () => { const n = MAI($("kN").value).replace(/\s+/g, " ").trim(), d = MAI($("kD").value).replace(/\s+/g, " ").trim(), e = t => { $("kE").textContent = t; }; if (n.length < 3) return e("Scrivi il nome del farmaco."); if (!ore.length && !bis) return e("Tocca gli orari, oppure «Al bisogno»."); if ($("kG").value === "?") return e("Scegli i giorni.");
+    if (!d && !senza){ senza = true; return e("Manca la dose. Se sul foglio non c'è, premi di nuovo «Conferma»."); } Object.assign(f, {n, d, q: MAI($("kQ").value).replace(/\s+/g, " ").trim(), via: $("kV").value, o: ore, bis, noto: true, giorni: {...TUTTI(), tipo: $("kG").value, ...($("kG").value === "ogni" ? {n: 7} : {})}, simile: "", strano: "", dose_: "", st: "ok"}); chiudiF(); poi(); };
 }
 function vPatologie(){
   const o = letto; o.P.forEach(x => { if (x.si === undefined) x.si = true; }); const al = o.A.filter(x => !x.no), nega = o.A.some(x => x.no) && !al.length; al.forEach(x => { if (x.si === undefined) x.si = true; });
