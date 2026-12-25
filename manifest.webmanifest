@@ -1,6 +1,6 @@
 {
- "name": "OrthoBro telefono",
- "short_name": "OrthoBro",
+ "name": "OrthoBro Mobile",
+ "short_name": "OrthoBro Mobile",
  "lang": "it",
  "start_url": "./",
  "scope": "./",
