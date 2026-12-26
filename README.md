@@ -1,16 +1,17 @@
 # OrthoBro Mobile
 
-App per cellulare che lavora insieme a OrthoBro 5.0 sul computer del reparto.
+App per cellulare che lavora insieme a OrthoBro 5.1 sul computer del reparto.
 
 - **Aggiorna con il computer** (pulsante ⇄ in ogni schermata): un solo passaggio. Prima il telefono mostra i codici con le sole novità (pazienti nuovi, consegne, farmaci, esami, referti, schemi creati qui); poi inquadra il computer e riceve il foglio aggiornato. Le modifiche si tolgono solo quando il computer conferma di averle salvate.
 - **Compilatore**: si parte dal tipo di intervento, con gli stessi pacchetti di documenti del computer, che li trova già spuntati; autocompila diagnosi, interventi, farmaci e consegne; legge tessera sanitaria, carta d'identità elettronica ed elenchi stampati di patologie e farmaci; comprende le schede del rischio trombosi e del dolore.
-- **Gestione consegne**: si spuntano e si aggiungono consegne; per ogni paziente si vedono la terapia (con «Sospendi» e «Aggiungi un farmaco») e la sintesi clinica in un'unica schermata, con l'andamento degli esami in monitoraggio.
+- **Gestione consegne**: si spuntano e si aggiungono consegne; per ogni paziente si vedono la terapia (con «Sospendi» e «Aggiungi un farmaco») e la sintesi clinica in un'unica schermata, con l'andamento degli esami in monitoraggio, gli avvisi sui valori che cambiano in fretta e il diario degli ultimi giorni in sola lettura.
 - **Acquisizione esami e referti**: fotografa il foglio, il paziente si riconosce dal nome e dalla data di nascita. Degli esami si scelgono prima i valori da cercare; dei referti si propongono farmaci, controlli e idoneità. Entra solo quello che si conferma.
 - **Schemi e memoria**: gli schemi usati più spesso, senza pazienti.
 
 Qui c'è solo il programma: nessun dato di pazienti, nessuna password, nessuna chiave.
 
 - I codici sono cifrati con una chiave ricavata da nome utente e password: li apre solo chi usa le stesse credenziali.
+- «Ricordami su questo telefono» è una scelta dell'operatore, spenta all'inizio: resta una chiave che il telefono può usare ma non mostrare, sbloccata da volto, impronta o codice. La password non viene mai salvata. Si toglie con «Dimenticami» o da sola dopo 30 giorni senza usare l'app.
 - La pagina non può inviare dati in rete. Le immagini della telecamera restano sul telefono e non vengono salvate.
 - Ogni modifica si salva sul telefono in una copia cifrata, che si cancella con «Esci» oppure dopo 12 ore alla prima riapertura.
 - Restano sul telefono diagnosi, farmaci, schemi e consegne ricorrenti, senza pazienti.
