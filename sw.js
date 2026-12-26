@@ -1,5 +1,5 @@
 // Conserva solo i file del programma, cosi' l'app si apre anche senza rete. Nessun dato dei pazienti passa di qui.
-const N = "orthobro-2.8-de17eb91b3", L = "orthobro-lettura-f6297c9f33", F = ["./", "index.html", "manifest.webmanifest", "icona-180.png", "icona-192.png", "icona-512.png"];
+const N = "orthobro-2.9-3b2da84ba5", L = "orthobro-lettura-f6297c9f33", F = ["./", "index.html", "manifest.webmanifest", "icona-180.png", "icona-192.png", "icona-512.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(N).then(c => c.addAll(F)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== N && x !== L).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 // il lettore di tessere e fogli (circa 7 MB) si scarica una volta sola, con calma, dopo l'apertura

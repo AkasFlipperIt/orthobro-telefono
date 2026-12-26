@@ -15,8 +15,8 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 [hidden]{display:none!important}
 header{position:sticky;top:0;z-index:5;background:var(--acc);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
-header b{font-size:19px;flex:1}
-header span{font-size:14px;opacity:.95;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header .nome{flex:1;min-width:0}header b{font-size:19px;display:block}
+header.dentro{gap:8px;padding-left:12px;padding-right:12px}header.dentro .nome b{font-size:12px;font-weight:600;opacity:.85;overflow:hidden;text-overflow:ellipsis}header span{display:block;font-size:17px;font-weight:700;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 main{max-width:560px;margin:0 auto;padding:14px 14px calc(120px + env(safe-area-inset-bottom))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
 h1{font-size:23px;line-height:1.2;margin:2px 0 8px}
@@ -72,8 +72,14 @@ select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2
 .tit{display:flex;gap:8px;align-items:center;margin-bottom:4px}.pil.so{background:var(--err)!important;color:#fff!important}.pil{background:var(--acc2);color:#0b4a3a;border-radius:12px;padding:2px 9px;font-size:14px;flex:none}.far .riga .b{flex:1;padding:0 4px}
 .cal{overflow-x:auto;border:1px solid var(--line);border-radius:10px}.cal table{border-collapse:collapse;font-size:14px;width:100%}.cal th,.cal td{padding:6px 5px;text-align:center;border-bottom:1px solid var(--line);min-width:44px}.cal small{font-weight:400}.cal .n{position:sticky;left:0;background:#fff;text-align:left;min-width:128px;max-width:128px;border-right:1px solid var(--line);overflow-wrap:anywhere}.cal .si{background:var(--acc2);font-weight:700}.cal .sep{border-left:2.5px solid #6d7d75}
 .rosso{color:var(--err)}.rf{border:1.5px solid var(--err);background:#fff6f5;border-radius:12px;padding:12px;margin-bottom:14px}.rf h2{color:var(--err);margin-bottom:4px}.rfv{padding:8px 0;font-size:16px}.rfv+.rfv{border-top:1px solid #eccfcd}.rfv b,.rfv span{display:block}.rfv span b{display:inline}.rf .b{margin-top:6px}
-.ind{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:10px;width:44px;height:44px;font-size:28px;line-height:1;flex:none;padding:0 0 4px}header b{white-space:nowrap}#sinc{position:relative;padding:0;display:flex;align-items:center;justify-content:center}#sinc[hidden]{display:none}#sinc svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#sincN{position:absolute;top:-5px;right:-6px;min-width:21px;height:21px;border-radius:11px;background:#ffd166;color:#3a2600;font:700 13px/21px system-ui,sans-serif;text-align:center;padding:0 5px;box-sizing:border-box}#sincN[hidden]{display:none}.nov{margin:6px 0 0;padding-left:18px}.nov li{margin-bottom:4px}@media(max-width:430px){header #chi{display:none}}
+.ind{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:10px;width:44px;height:44px;font-size:28px;line-height:1;flex:none;padding:0 0 4px}header b{white-space:nowrap}#sinc,#acc{position:relative;width:54px;height:46px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center}#sinc[hidden],#acc[hidden]{display:none}#sinc u,#acc u{font:600 11px/13px system-ui,sans-serif;text-decoration:none}#sinc svg,#acc svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#sincN{position:absolute;top:-5px;right:-6px;min-width:21px;height:21px;border-radius:11px;background:#ffd166;color:#3a2600;font:700 13px/21px system-ui,sans-serif;text-align:center;padding:0 5px;box-sizing:border-box}#sincN[hidden]{display:none}.nov{margin:6px 0 0;padding-left:18px}.nov li{margin-bottom:4px}
 .parte{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:20px 16px;margin-bottom:14px}.parte svg{width:44px;height:44px;flex:none;stroke:var(--acc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.parte span{color:var(--muted);font-size:15px}.parte b{display:block;font-size:20px;line-height:1.3;color:var(--ink)}
+.titM{display:flex;align-items:center;gap:10px}.titM h1{flex:1;margin:0}.titM .b.s{width:auto;margin:0;flex:none}#statoF{margin:4px 0 14px}
+.voci{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.voci .parte{grid-column:span 2;margin:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}.voci .parte.meta{grid-column:span 1}
+.parte.pic{padding:12px 10px;gap:9px;border-radius:14px}.parte.pic svg{width:28px;height:28px}.parte.pic b{font-size:15.5px;line-height:1.2}.parte.pic span{font-size:13px;min-width:0}
+.ord{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:8px 8px 8px 12px;margin-bottom:10px;min-height:62px;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.ord.su{position:relative;z-index:3;border-color:var(--acc);box-shadow:0 8px 22px rgba(0,0,0,.22);cursor:grabbing}
+.ord i{flex:none;width:20px;height:14px;border-top:2px solid #8a9a93;border-bottom:2px solid #8a9a93;position:relative}.ord i:after{content:"";position:absolute;left:0;right:0;top:4px;border-top:2px solid #8a9a93}.ord svg{width:28px;height:28px;flex:none;stroke:var(--acc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ord b{flex:1;font-size:16.5px;line-height:1.2}
+.ord button{width:44px;height:44px;flex:none;border:1px solid var(--line);border-radius:10px;background:#f4f8f6;color:var(--acc);font-size:15px;padding:0}.ord button:disabled{opacity:.3}
 .cam{position:relative;aspect-ratio:1;border-radius:14px;background:#26332e;overflow:hidden;margin-bottom:12px}.cam video{width:100%;height:100%;object-fit:cover;display:block}.cam i{position:absolute;inset:9%;border:4px solid #7cc7ae;border-radius:20px;pointer-events:none}
 .passi{display:flex;gap:6px;margin-bottom:10px}.passi i{flex:1;height:10px;border-radius:5px;background:var(--line)}.passi i.si{background:var(--acc)}
 .pz{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px 4px;margin-bottom:12px}.pz .h{display:flex;gap:10px;align-items:center;margin-bottom:8px}.pz .h b,.pz .h div span{display:block;line-height:1.25}.pz .h div span{color:var(--muted);font-size:14px}.pz .let{background:var(--acc);color:#fff;border-radius:9px;min-width:42px;min-height:42px;padding:0 6px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex:none}
@@ -97,7 +103,7 @@ select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2
 </style>
 </head>
 <body>
-<header><button class="ind" id="casa" hidden aria-label="Torna al menu">‹</button><b>OrthoBro Mobile</b><span id="chi"></span><button class="ind" id="sinc" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h14l-4-4 M20 15H6l4 4"/></svg><i id="sincN" hidden></i></button><button class="b s" id="esci" hidden style="color:var(--acc)">Esci</button></header>
+<header><button class="ind" id="casa" hidden aria-label="Torna al menu">‹</button><div class="nome"><b>OrthoBro Mobile</b><span id="chi"></span></div><button class="ind" id="acc" hidden aria-label="Accedi al computer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3z M9 20h6 M12 16v4 M10 9.500a2 2 0 1 1 4 0v1.500 M9 11h6v3H9z"/></svg><u>Accedi</u></button><button class="ind" id="sinc" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h14l-4-4 M20 15H6l4 4"/></svg><u>Aggiorna</u><i id="sincN" hidden></i></button><button class="b s" id="esci" hidden style="color:var(--acc)">Esci</button></header>
 <main id="m"></main>
 <div class="velo" id="velo" hidden aria-hidden="true">OrthoBro Mobile</div>
 <div class="fin" id="fin" hidden role="dialog" aria-modal="true" aria-label="Finestra"><div class="card" id="finC"></div></div>
@@ -14280,7 +14286,7 @@ function finestra(h){ $("finC").innerHTML = h; $("fin").hidden = false; const f 
 function chiudiF(){ $("fin").hidden = true; $("finC").innerHTML = ""; }
 function chiedi(testo, si, fatto, rosso, altro, fattoAltro){ finestra(`<p id="finT">${esc(testo)}</p><button class="b ${rosso ? "r" : "p"}" id="finSi">${esc(si)}</button>${altro ? `<button class="b" id="finA">${esc(altro)}</button>` : ""}<button class="b" id="finNo">Annulla</button>`); $("finSi").onclick = () => { chiudiF(); fatto(); }; $("finNo").onclick = chiudiF; if (altro) $("finA").onclick = () => { chiudiF(); fattoAltro(); }; }
 function chiediNome(et, es, v, nota, fatto, esiste){ finestra(`<label class="f">${esc(et)}<input type="text" id="finN" maxlength="80" value="${esc(v)}" placeholder="${esc(es)}" autocomplete="off" autocapitalize="characters"></label>${nota ? `<p class="sub">${esc(nota)}</p>` : ""}<div class="msg" id="finE" role="alert"></div><button class="b p" id="finSi">Salva</button><button class="b" id="finNo">Annulla</button>`); let ok = ""; $("finNo").onclick = chiudiF; $("finSi").onclick = () => { const n = MAI($("finN").value).trim(); if (!n){ $("finE").textContent = "Scrivi un nome."; return; } if (esiste && esiste(n) && ok !== n){ ok = n; $("finE").textContent = "Esiste già: premi di nuovo per sostituirlo."; return; } chiudiF(); fatto(n); }; }
-function vista(h, menu){ fermaCam(); $("casa").hidden = !op || !!menu; if (desta){ desta.release().catch(() => {}); desta = null; } M.innerHTML = h; scrollTo(0, 0); $("chi").textContent = op ? op.nome : ""; $("esci").hidden = !op; segnaSinc(); }
+function vista(h, menu){ fermaCam(); $("casa").hidden = !op || !!menu; if (desta){ desta.release().catch(() => {}); desta = null; } M.innerHTML = h; scrollTo(0, 0); $("chi").textContent = op ? op.nome : ""; document.querySelector("header").classList.toggle("dentro", !!op); $("esci").hidden = $("acc").hidden = !op; segnaSinc(); }
 const COSA_RESTA = `<div class="info"><b>Che cosa resta sul telefono</b><ul>
 <li>Ogni modifica si salva da sola in una copia <b>cifrata con le tue credenziali</b>: se l'app si chiude, riprendi da dove eri.</li>
 <li>Un paziente nuovo si toglie appena il computer l'ha salvato.</li>
@@ -14716,20 +14722,11 @@ const daBase64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 // ---------------------------------------------------------------- menu: le due parti dell'app
 const daRiportare = () => foglio ? Object.keys(foglio.e).length + Object.keys(foglio.d).length + foglio.n.length + extraDaRiportare(foglio) : 0;
 function vCasa(msg){
-  cur = null; const r = daRiportare(), d = foglio ? daFare() : 0;
-  vista(`${BANNER()}${msg ? `<div class="ok">${esc(msg)}</div>` : ""}<h1 style="margin-bottom:14px">Cosa vuoi fare?</h1>
-    <button type="button" class="parte agg" id="aAgg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h14l-4-4 M20 15H6l4 4"/></svg><span><b>Aggiorna con il computer</b>${daPassare() ? `${daPassare()} da passare` : foglio ? `Foglio delle ${esc(foglio.t.slice(11, 16))}${foglio.g === oggi() ? "" : " del " + itData(foglio.g)}` : "All'inizio della giornata, poi quando vuoi"}</span></button>
-    <button type="button" class="parte" id="aAcc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3z M9 20h6 M12 16v4 M10 9.500a2 2 0 1 1 4 0v1.500 M9 11h6v3H9z"/></svg><span><b>Accedi al computer</b>${leggiPorta() ? "Entra in OrthoBro con un codice QR, senza password" : "Prima fai un aggiornamento con il computer"}</span></button>
-    <button type="button" class="parte" id="aCom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z M14 3v4h4 M12 11v6 M9 14h6"/></svg><span><b>Compilatore</b>${pazienti.length ? `${pazienti.length} ${pazienti.length === 1 ? "paziente" : "pazienti"} da passare al computer` : "Compila un paziente e passalo al computer"}</span></button>
-    <button type="button" class="parte" id="aCon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v17h14V4h-4 M9 2.5h6v3H9z M8.5 12l2 2 4.5-4.5"/></svg><span><b>Gestione consegne</b>${foglio ? `${d} da fare${r ? `, ${r} ${r === 1 ? "modifica" : "modifiche"} da riportare` : ""}` : "Aggiorna con il computer e spunta quello che fai"}</span></button>
-    <button type="button" class="parte" id="aOpe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5z M8 8l1 1 2-2 M13 8h3 M8 13l1 1 2-2 M13 13h3 M8 18h8"/></svg><span><b>Foglio operatore</b>${foglio ? testoOp() : "Esami, radiologie e consulenze da inserire sul programma aziendale"}</span></button>
-    <button type="button" class="parte" id="aFot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z M12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7"/></svg><span><b>Acquisizione esami e referti</b>Fotografa il foglio: il paziente lo riconosce dal nome</span></button>
-    <button type="button" class="parte" id="aSch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.500-5-2-8-1.500v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.5-6 0-8 1.500z M12 6v13"/></svg><span><b>Schemi e memoria</b>${MEM.pc ? "Diagnosi, farmaci e consegne che usi di più" : "Prendi dal computer gli schemi per scrivere meno"}</span></button><button type="button" class="parte" id="aPro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15z M10 21h4"/></svg><span><b>Promemoria</b>${AV.no ? "Spenti" : zitto() ? "Silenziati" : `Consegne critiche, ${quantoAv()}`}</span></button>${rigaRic()}${COSA_RESTA}`, true); legaRigaRic(); setTimeout(chiediAv, 50);
-  $("aAgg").onclick = vAgg;
-  $("aAcc").onclick = vAccedi;
-  $("aFot").onclick = () => { if (!foglio) return chiedi("Per sapere di chi è il foglio serve l'elenco dei pazienti: aggiorna prima con il computer.", "Aggiorna con il computer", () => vAgg()); finestra(`<h2>Cosa fotografi?</h2><button type="button" class="b p" id="sE">Esami di laboratorio</button><button type="button" class="b p" id="sR">Referto di una consulenza</button><button type="button" class="b" id="sN">Annulla</button>`); $("sN").onclick = chiudiF; $("sE").onclick = () => { chiudiF(); fotoEsami(null, "", 0); }; $("sR").onclick = () => { chiudiF(); fotoReferto(null, "", 0); }; };
-  $("aSch").onclick = () => vSchemi(); $("aCom").onclick = vElenco; $("aCon").onclick = () => foglio ? vFoglio() : vAgg(); $("aOpe").onclick = () => vOperatore(); $("aPro").onclick = () => vPromemoria();
+  cur = null;
+  const n = daPassare(), stato = foglio ? `Foglio delle ${esc(foglio.t.slice(11, 16))}${foglio.g === oggi() ? "" : " del " + itData(foglio.g)}${n ? `, <b>${n} da passare</b> al computer` : ""}` : n ? `<b>${n} da passare</b> al computer` : "Per iniziare la giornata premi «Aggiorna», in alto.";
+  vista(`${BANNER()}${msg ? `<div class="ok">${esc(msg)}</div>` : ""}<div class="titM"><h1>Cosa vuoi fare?</h1><button type="button" class="b s" id="aOrd" aria-label="Ordina il menu">Ordina</button></div><p class="sub" id="statoF">${stato}</p>${vociMenu()}${rigaRic()}${COSA_RESTA}`, true); legaMenu(); legaRigaRic(); setTimeout(chiediAv, 50);
 }
+function vCosaFoto(){ if (!foglio) return chiedi("Per sapere di chi è il foglio serve l'elenco dei pazienti: aggiorna prima con il computer.", "Aggiorna con il computer", () => vAgg()); finestra(`<h2>Cosa fotografi?</h2><button type="button" class="b p" id="sE">Esami di laboratorio</button><button type="button" class="b p" id="sR">Referto di una consulenza</button><button type="button" class="b" id="sN">Annulla</button>`); $("sN").onclick = chiudiF; $("sE").onclick = () => { chiudiF(); fotoEsami(null, "", 0); }; $("sR").onclick = () => { chiudiF(); fotoReferto(null, "", 0); }; }
 
 // ---------------------------------------------------------------- telecamera
 let cam = null;
@@ -15992,6 +15989,48 @@ function chiediAv(){
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", e => { if (e.data === "zitto"){ silenzia(); if (op && foglio && M.querySelector(".rit,#avR")) vFoglio(scrollY); } else if (e.data === "critiche" && op && foglio && $("fin").hidden) vFoglio(); });
 if (location.hash === "#zitto"){ silenzia(); history.replaceState(null, "", "./"); }
 setInterval(giroAv, 30000); document.addEventListener("visibilitychange", () => { if (!document.hidden) giroAv(); });
+// ---------------------------------------------------------------- menu: voci in ordine a scelta (trascinando), con le due piccole affiancate
+const MENU = "orthobro_menu", VOCI = {
+  com: {n: "Compilatore", d: "M14 3H6v18h12V7z M14 3v4h4 M12 11v6 M9 14h6", s: () => pazienti.length ? `${pazienti.length} ${pazienti.length === 1 ? "paziente" : "pazienti"} da passare al computer` : "Compila un paziente e passalo al computer", f: () => vElenco()},
+  con: {n: "Gestione consegne", d: "M9 4H5v17h14V4h-4 M9 2.5h6v3H9z M8.5 12l2 2 4.5-4.5", s: () => { const r = foglio ? daRiportare() : 0; return foglio ? `${daFare()} da fare${r ? `, ${r} ${r === 1 ? "modifica" : "modifiche"} da riportare` : ""}` : "Aggiorna con il computer e spunta quello che fai"; }, f: () => foglio ? vFoglio() : vAgg()},
+  ope: {n: "Foglio operatore", d: "M5 3h14v18H5z M8 8l1 1 2-2 M13 8h3 M8 13l1 1 2-2 M13 13h3 M8 18h8", s: () => foglio ? testoOp() : "Esami, radiologie e consulenze da inserire sul programma aziendale", f: () => vOperatore()},
+  fot: {n: "Acquisizione esami e referti", d: "M4 8h3l2-3h6l2 3h3v11H4z M12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7", s: () => "Fotografa il foglio: il paziente lo riconosce dal nome", f: () => vCosaFoto()},
+  pro: {p: 1, n: "Promemoria", d: "M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15z M10 21h4", s: () => AV.no ? "Spenti" : zitto() ? "Silenziati" : quantoAv().replace(/^./, c => c.toUpperCase()), f: () => vPromemoria()},
+  sch: {p: 1, n: "Schemi e memoria", d: "M12 6c-2-1.500-5-2-8-1.500v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.5-6 0-8 1.500z M12 6v13", s: () => MEM.pc ? "Farmaci e diagnosi" : "Da prendere dal PC", f: () => vSchemi()}
+}, ID_VOCI = {com: "aCom", con: "aCon", ope: "aOpe", fot: "aFot", pro: "aPro", sch: "aSch"};
+const svgVoce = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+function ordineMenu(){ let o = []; try { o = JSON.parse(localStorage.getItem(MENU)) || []; } catch (e){} o = Array.isArray(o) ? o.filter((k, i) => Object.hasOwn(VOCI, k) && o.indexOf(k) === i) : []; return [...o, ...Object.keys(VOCI).filter(k => !o.includes(k))]; }
+const salvaMenu = o => { try { o ? localStorage.setItem(MENU, JSON.stringify(o)) : localStorage.removeItem(MENU); } catch (e){} };
+// due voci piccole vicine stanno sulla stessa riga; se una resta sola prende la riga intera
+function vociMenu(){
+  const o = ordineMenu(); let h = "", coppia = 0;
+  o.forEach((k, i) => { const v = VOCI[k]; if (!v.p) coppia = 0; const meta = v.p && (coppia === 1 || o[i + 1] && VOCI[o[i + 1]].p); coppia = v.p && meta ? (coppia === 1 ? 2 : 1) : 0;
+    h += `<button type="button" class="parte${v.p ? " pic" : ""}${meta ? " meta" : ""}" id="${ID_VOCI[k]}">${svgVoce(v.d)}<span><b>${v.n}</b>${v.s()}</span></button>`; });
+  return `<div class="voci" id="voci">${h}</div>`;
+}
+function legaMenu(){
+  Object.keys(VOCI).forEach(k => { $(ID_VOCI[k]).onclick = () => VOCI[k].f(); }); $("aOrd").onclick = () => vOrdina();
+  // tenendo premuta una voce si apre direttamente l'ordinamento
+  const b = $("voci"); let t = 0, x = 0, y = 0, fatto = false; const basta = () => clearTimeout(t);
+  b.addEventListener("pointerdown", e => { fatto = false; x = e.clientX; y = e.clientY; basta(); if (e.target.closest(".parte")) t = setTimeout(() => { fatto = true; try { navigator.vibrate && navigator.vibrate(15); } catch (z){} vOrdina(); }, 600); });
+  b.addEventListener("pointermove", e => { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) basta(); }); ["pointerup", "pointercancel", "pointerleave"].forEach(n => b.addEventListener(n, basta));
+  b.addEventListener("click", e => { if (fatto){ e.stopPropagation(); e.preventDefault(); } }, true); b.addEventListener("contextmenu", e => e.preventDefault());
+}
+function vOrdina(){
+  vista(`<h1>Ordina il menu</h1><p class="sub">Trascina le voci con il dito, oppure usa le frecce. Promemoria e Schemi, se vicini, stanno sulla stessa riga.</p><div id="ordL">${ordineMenu().map(k => `<div class="ord" data-v="${k}"><i aria-hidden="true"></i>${svgVoce(VOCI[k].d)}<b>${VOCI[k].n}</b><button type="button" data-su="-1" aria-label="Sposta su: ${VOCI[k].n}">▲</button><button type="button" data-su="1" aria-label="Sposta giù: ${VOCI[k].n}">▼</button></div>`).join("")}</div>
+    <button type="button" class="b p" id="orF" style="margin-top:14px">Fatto</button><button type="button" class="b" id="orI">Rimetti l'ordine iniziale</button>`);
+  const L = $("ordL"), righe = () => [...L.children], salva = () => { salvaMenu(righe().map(r => r.dataset.v)); righe().forEach((r, i, a) => { r.querySelector('[data-su="-1"]').disabled = !i; r.querySelector('[data-su="1"]').disabled = i === a.length - 1; }); }; salva();
+  L.onclick = e => { const b = e.target.closest("[data-su]"); if (!b) return; const r = b.closest(".ord"), su = b.dataset.su === "-1", v = su ? r.previousElementSibling : r.nextElementSibling; if (!v) return; su ? v.before(r) : v.after(r); salva(); (b.disabled ? r.querySelector("[data-su]:not(:disabled)") : b).focus({preventScroll: true}); };
+  let g = null;
+  L.addEventListener("pointerdown", e => { const r = e.target.closest(".ord"); if (g || !r || e.target.closest("button") || e.button) return; e.preventDefault(); g = {r, id: e.pointerId, y: e.clientY}; try { L.setPointerCapture(e.pointerId); } catch (z){} r.classList.add("su"); });
+  L.addEventListener("pointermove", e => {
+    if (!g || e.pointerId !== g.id) return; const r = g.r; let dy = e.clientY - g.y;
+    for (let n = 0; n < 6; n++){ const v = dy > 0 ? r.nextElementSibling : r.previousElementSibling; if (!v) break; const passo = Math.abs(v.offsetTop - r.offsetTop); if (Math.abs(dy) < passo / 2) break; dy > 0 ? v.after(r) : v.before(r); g.y += dy > 0 ? passo : -passo; dy = e.clientY - g.y; }
+    r.style.transform = `translateY(${dy}px)`;
+  });
+  const lascia = e => { if (!g || e.pointerId !== g.id) return; g.r.style.transform = ""; g.r.classList.remove("su"); g = null; salva(); }; L.addEventListener("pointerup", lascia); L.addEventListener("pointercancel", lascia);
+  $("orF").onclick = () => vCasa(); $("orI").onclick = () => { salvaMenu(null); vOrdina(); };
+}
 // ---------------------------------------------------------------- «Accedi al computer»: codice QR al posto di nome utente e password
 // Il codice e' cifrato per la chiave pubblica del computer (arriva con l'aggiornamento e non e' un segreto): una foto non si puo' leggere.
 // Dentro ci sono l'ora, un numero usato una volta sola e un segreto ricavato dalla chiave dell'operatore: mai la password.
@@ -16119,6 +16158,7 @@ function ricevi(m){
   finestra(`<h2>Aggiornato</h2>${h}<button type="button" class="b p" id="nvO" style="margin-top:12px">Ho visto</button>`); $("nvO").onclick = chiudiF;
 }
 $("sinc").onclick = () => { const vai = () => { chiudiF(); letto = null; vAgg(); }; if (!op) return; letto ? chiedi("I dati della foto non ancora riportati si perdono. Vuoi aggiornare lo stesso?", "Aggiorna", vai, true) : vai(); };
+$("acc").onclick = () => { if (!op || $("acF")) return; letto ? chiedi("I dati della foto non ancora riportati si perdono. Vuoi accedere lo stesso?", "Accedi al computer", () => { chiudiF(); letto = null; vAccedi(); }, true) : vAccedi(); };
 
 // ---------------------------------------------------------------- protezioni
 $("casa").onclick = () => vCasa();
