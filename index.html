@@ -14719,12 +14719,14 @@ function vCasa(msg){
   cur = null; const r = daRiportare(), d = foglio ? daFare() : 0;
   vista(`${BANNER()}${msg ? `<div class="ok">${esc(msg)}</div>` : ""}<h1 style="margin-bottom:14px">Cosa vuoi fare?</h1>
     <button type="button" class="parte agg" id="aAgg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h14l-4-4 M20 15H6l4 4"/></svg><span><b>Aggiorna con il computer</b>${daPassare() ? `${daPassare()} da passare` : foglio ? `Foglio delle ${esc(foglio.t.slice(11, 16))}${foglio.g === oggi() ? "" : " del " + itData(foglio.g)}` : "All'inizio della giornata, poi quando vuoi"}</span></button>
+    <button type="button" class="parte" id="aAcc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3z M9 20h6 M12 16v4 M10 9.500a2 2 0 1 1 4 0v1.500 M9 11h6v3H9z"/></svg><span><b>Accedi al computer</b>${leggiPorta() ? "Entra in OrthoBro con un codice QR, senza password" : "Prima fai un aggiornamento con il computer"}</span></button>
     <button type="button" class="parte" id="aCom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z M14 3v4h4 M12 11v6 M9 14h6"/></svg><span><b>Compilatore</b>${pazienti.length ? `${pazienti.length} ${pazienti.length === 1 ? "paziente" : "pazienti"} da passare al computer` : "Compila un paziente e passalo al computer"}</span></button>
     <button type="button" class="parte" id="aCon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v17h14V4h-4 M9 2.5h6v3H9z M8.5 12l2 2 4.5-4.5"/></svg><span><b>Gestione consegne</b>${foglio ? `${d} da fare${r ? `, ${r} ${r === 1 ? "modifica" : "modifiche"} da riportare` : ""}` : "Aggiorna con il computer e spunta quello che fai"}</span></button>
     <button type="button" class="parte" id="aOpe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5z M8 8l1 1 2-2 M13 8h3 M8 13l1 1 2-2 M13 13h3 M8 18h8"/></svg><span><b>Foglio operatore</b>${foglio ? testoOp() : "Esami, radiologie e consulenze da inserire sul programma aziendale"}</span></button>
     <button type="button" class="parte" id="aFot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z M12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7"/></svg><span><b>Acquisizione esami e referti</b>Fotografa il foglio: il paziente lo riconosce dal nome</span></button>
     <button type="button" class="parte" id="aSch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.500-5-2-8-1.500v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.5-6 0-8 1.500z M12 6v13"/></svg><span><b>Schemi e memoria</b>${MEM.pc ? "Diagnosi, farmaci e consegne che usi di più" : "Prendi dal computer gli schemi per scrivere meno"}</span></button><button type="button" class="parte" id="aPro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15z M10 21h4"/></svg><span><b>Promemoria</b>${AV.no ? "Spenti" : zitto() ? "Silenziati" : `Consegne critiche, ${quantoAv()}`}</span></button>${rigaRic()}${COSA_RESTA}`, true); legaRigaRic(); setTimeout(chiediAv, 50);
   $("aAgg").onclick = vAgg;
+  $("aAcc").onclick = vAccedi;
   $("aFot").onclick = () => { if (!foglio) return chiedi("Per sapere di chi è il foglio serve l'elenco dei pazienti: aggiorna prima con il computer.", "Aggiorna con il computer", () => vAgg()); finestra(`<h2>Cosa fotografi?</h2><button type="button" class="b p" id="sE">Esami di laboratorio</button><button type="button" class="b p" id="sR">Referto di una consulenza</button><button type="button" class="b" id="sN">Annulla</button>`); $("sN").onclick = chiudiF; $("sE").onclick = () => { chiudiF(); fotoEsami(null, "", 0); }; $("sR").onclick = () => { chiudiF(); fotoReferto(null, "", 0); }; };
   $("aSch").onclick = () => vSchemi(); $("aCom").onclick = vElenco; $("aCon").onclick = () => foglio ? vFoglio() : vAgg(); $("aOpe").onclick = () => vOperatore(); $("aPro").onclick = () => vPromemoria();
 }
@@ -15990,6 +15992,50 @@ function chiediAv(){
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", e => { if (e.data === "zitto"){ silenzia(); if (op && foglio && M.querySelector(".rit,#avR")) vFoglio(scrollY); } else if (e.data === "critiche" && op && foglio && $("fin").hidden) vFoglio(); });
 if (location.hash === "#zitto"){ silenzia(); history.replaceState(null, "", "./"); }
 setInterval(giroAv, 30000); document.addEventListener("visibilitychange", () => { if (!document.hidden) giroAv(); });
+// ---------------------------------------------------------------- «Accedi al computer»: codice QR al posto di nome utente e password
+// Il codice e' cifrato per la chiave pubblica del computer (arriva con l'aggiornamento e non e' un segreto): una foto non si puo' leggere.
+// Dentro ci sono l'ora, un numero usato una volta sola e un segreto ricavato dalla chiave dell'operatore: mai la password.
+const PORTA = "orthobro_pc", OGNI_CODICE = 30, QUANTO_CODICE = 120;
+const leggiPorta = () => { try { const x = JSON.parse(localStorage.getItem(PORTA)); return x && x.k && x.i ? x : null; } catch (e){ return null; } };
+async function salvaPorta(k){ try { const b = daBase64(k); if (b.length !== 65 || b[0] !== 4) return; const i = [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].slice(0, 4).map(x => x.toString(16).padStart(2, "0")).join(""); localStorage.setItem(PORTA, JSON.stringify({k, i})); } catch (e){} }
+async function codiceAccesso(){
+  const pc = daBase64(leggiPorta().k), P = {name: "ECDH", namedCurve: "P-256"}, mia = await crypto.subtle.generateKey(P, false, ["deriveBits"]), pub = new Uint8Array(await crypto.subtle.exportKey("raw", mia.publicKey));
+  const comune = await crypto.subtle.deriveBits({name: "ECDH", public: await crypto.subtle.importKey("raw", pc, P, false, [])}, mia.privateKey, 256);
+  const kb = new Uint8Array(await crypto.subtle.deriveBits({name: "HKDF", hash: "SHA-256", salt: unisci(pub, pc), info: enc.encode("orthobro-accesso")}, await crypto.subtle.importKey("raw", comune, "HKDF", false, ["deriveBits"]), 352));
+  const segreto = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv: enc.encode("OrthoBro-QR1"), additionalData: enc.encode("accesso")}, chiave, new Uint8Array(16)));
+  const t = Math.floor(Date.now() / 1000), ora = new Uint8Array([t >>> 24, t >>> 16, t >>> 8, t]), dentro = unisci(new Uint8Array([1]), ora, crypto.getRandomValues(new Uint8Array(8)), segreto, enc.encode(op.nome));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv: kb.slice(32), additionalData: enc.encode("OBL1")}, await crypto.subtle.importKey("raw", kb.slice(0, 32), "AES-GCM", false, ["encrypt"]), dentro));
+  const s = "OBL1" + codifica(unisci(new Uint8Array([2 + (pub[64] & 1)]), pub.slice(1, 33), ct)); return s + controllo(s);
+}
+// prima di mostrarlo il telefono controlla che sia davvero l'operatore: volto, impronta o codice di sblocco; altrimenti la password
+function vAccedi(){
+  if (prova) return chiedi("Con i dati inventati non c'è un computer in cui entrare. Esci dalla prova ed entra con le tue credenziali.", "Ho capito", () => {});
+  if (!leggiPorta()) return chiedi("La prima volta il telefono deve conoscere il computer: fai un aggiornamento con OrthoBro 5.5, poi potrai entrare senza scrivere la password.", "Aggiorna con il computer", () => vAgg());
+  if (RIC && RIC.u === op.nome && RIC.c) return sbloccato(RIC.c).catch(() => false).then(si => si ? mostraAccesso() : chiediPassword("Il telefono non ti ha riconosciuto: scrivi la password."));
+  chiediPassword("");
+}
+function chiediPassword(msg){
+  finestra(`<h2>Conferma che sei tu</h2><p>Scrivi la tua password di OrthoBro: serve solo a mostrare il codice.</p><input type="password" id="acP" autocomplete="current-password" aria-label="Password"><div class="msg" id="acM" role="status">${msg}</div><button class="b p" id="acS" style="margin-top:12px">Mostra il codice</button><button class="b" id="acN">Annulla</button>${RICORDABILE ? `<p class="sub" style="margin:10px 0 0">Con «Ricordami su questo telefono» basta il volto o l'impronta.</p>` : ""}`);
+  $("acN").onclick = chiudiF; $("acP").focus();
+  $("acS").onclick = async () => {
+    const pw = $("acP").value; if (!pw) return; $("acS").disabled = true; $("acM").textContent = "";
+    const pk = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveKey"]), k = await crypto.subtle.deriveKey({name: "PBKDF2", hash: "SHA-256", salt: enc.encode("orthobro-telefono|" + op.nome), iterations: ITER}, pk, {name: "AES-GCM", length: 256}, false, ["encrypt", "decrypt"]);
+    if (await stessaChiave(k, chiave)){ chiudiF(); return mostraAccesso(); } $("acS").disabled = false; $("acM").textContent = "Password diversa da quella con cui sei entrato nell'app."; $("acP").value = ""; $("acP").focus();
+  };
+  $("acP").onkeydown = e => { if (e.key === "Enter") $("acS").onclick(); };
+}
+async function mostraAccesso(){
+  vista(`<h1>Accedi al computer</h1><div class="qr" id="qQ"></div><div class="num" id="qN" role="status"></div><button class="b p" id="acF">Ho finito</button>
+    <div class="card" style="margin-top:12px"><p class="sub" style="margin:0">Sul computer, nella schermata d'ingresso, premi l'<b>icona del codice QR</b>. Poi passa il telefono davanti al lettore, a 10-15 cm, o alla webcam, a 15-25 cm. Il codice cambia ogni ${OGNI_CODICE} secondi e vale una volta sola: non farlo fotografare.</p></div>`);
+  const fine = Date.now() + QUANTO_CODICE * 1000; let giro = 0, dopo = 0, occ = false; const via = () => { clearInterval(giro); if ($("acF")) vCasa(); };
+  if (navigator.wakeLock) navigator.wakeLock.request("screen").then(w => { desta = w; }).catch(() => {});
+  const passo = async () => {
+    if (!$("acF")) return clearInterval(giro); if (Date.now() > fine || document.hidden) return via(); if (occ) return;
+    if (Date.now() >= dopo){ occ = true; try { const c = await codiceAccesso(); if (!$("acF")) return; $("qQ").innerHTML = disegnaQR(c); $("qQ").dataset.codice = c; dopo = Date.now() + OGNI_CODICE * 1000; } catch (e){ clearInterval(giro); vCasa(); return chiedi("Il codice non si può creare su questo telefono: aggiorna il browser, oppure entra nel computer con la password.", "Ho capito", () => {}); } finally { occ = false; } }
+    $("qN").textContent = `Nuovo codice tra ${Math.max(1, Math.ceil((dopo - Date.now()) / 1000))} s`;
+  };
+  $("acF").onclick = via; await passo(); giro = setInterval(passo, 500);
+}
 // ---------------------------------------------------------------- aggiornamento reciproco con il computer: un solo pulsante, da ogni schermata
 // 1) il telefono passa tutto insieme (pazienti, consegne, farmaci, esami, referti, schemi creati qui); 2) il computer rende il foglio
 // aggiornato e gli schemi cambiati, con la ricevuta di quello che ha salvato: solo allora il telefono toglie cio' che e' passato.
@@ -16024,7 +16070,7 @@ function vAgg(){
   $("aVai").onclick = qualcosa ? () => vPassa(paz, sm) : () => vCamera(); if ($("aSolo")) $("aSolo").onclick = () => vCamera(); $("aNo").onclick = () => foglio ? vFoglio() : vCasa();
 }
 async function vPassa(paz, sm){
-  const id = sigla10(), f = foglio ? campiF(foglio) : null, o = {v: 1, id, t: adesso(), mk: (MEM.pc && MEM.pc.k) || "", fk: (f && f.k) || ""}, c = consegnePerPC(); if (paz.length) o.p = paz.map(messaggio); if (c) o.c = c;
+  const id = sigla10(), f = foglio ? campiF(foglio) : null, o = {v: 1, id, t: adesso(), mk: (MEM.pc && MEM.pc.k) || "", fk: (f && f.k) || "", ak: (leggiPorta() || {}).i || ""}, c = consegnePerPC(); if (paz.length) o.p = paz.map(messaggio); if (c) o.c = c;
   if (sm.s.length + sm.f.length + sm.k.length) o.s = {s: sm.s.map(x => [x.nome === BASE ? "Assetto base" : x.nome, x.farmaci.map(q => [q.via, q.farmaco, q.ore, giorniC(q.giorni, q.so)])]), f: sm.f.map(([k, x]) => [k.split("|")[0], k.slice(k.indexOf("|") + 1), x.nome, x.ore, giorniC(x.giorni)]), ...(sm.k.length ? {k: sm.k.map(x => [x.nome, x.docs])} : {})};
   invio = {id, paz, sm, foto: f ? JSON.parse(JSON.stringify({e: f.e, d: f.d, n: f.n, s: f.s, a: f.a, l: f.l, r: f.r})) : null}; let C; try { C = await codiciLarghi(o, "OBT1"); } catch (e){ return chiedi(e.message, "Ho capito", () => {}); }
   const n = C.length, S = C.map(disegnaQR); let i = 0, auto = n > 1, giro = 0;
@@ -16062,6 +16108,7 @@ function ricevi(m){
   const mandato = !!invio, ok = mandato && (m.ric || []).includes(invio.id);
   // solo i pazienti cambiati: vale se il telefono ha proprio il foglio da cui e' partito il computer
   if (m.b && (!foglio || foglio.k !== m.b)){ invio = null; vAgg(); return chiedi("Questi codici contengono solo le modifiche a un foglio che il telefono non ha più. Sul computer premi «Invia il foglio completo» e inquadra di nuovo.", "Inquadra di nuovo", () => vCamera()); }
+  if (m.pk && !prova) salvaPorta(m.pk);
   if (ok) passato(); else invio = null; if (m.b) m.p = m.o.map(i => m.p.find(p => p[0] === i) || foglio.p.find(p => p[0] === i)).filter(Boolean); const v = foglio, nuovo = campiF({v: 1, t: m.t, g: m.g, u: m.u, nt: m.nt, k: m.k, an: m.an, f: m.f, p: m.p, e: {}, d: {}, n: []}), nov = novitaDa(v, nuovo); let persi = 0;
   if (v){ campiF(v); const c = i => nuovo.p.find(p => p[0] === i), tieni = (si, fn) => { if (si) fn(); else persi++; };
     Object.entries(v.e).forEach(([k, x]) => { const p = c(x[0]); tieni(p && p[4].some(y => y[0] === k), () => { nuovo.e[k] = x; }); }); Object.entries(v.d).forEach(([k, x]) => { const i = k.lastIndexOf("|"), p = c(k.slice(0, i)), j = nuovo.f.indexOf(v.f[+k.slice(i + 1)]); if (p && j >= 0 && !p[5].includes(j)) nuovo.d[p[0] + "|" + j] = x; });
