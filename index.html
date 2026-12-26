@@ -14746,14 +14746,14 @@ async function apriCifrato(testo, testa, altro){
   return JSON.parse(await new Response(new Blob([p]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text());
 }
 async function apriGiornata(testo, testa){
-  const m = await apriCifrato(testo, testa, "Questi codici sono stati generati da un altro operatore. Entra con le credenziali di chi li ha generati, oppure sul computer entra con il tuo nome."), nv = () => new Error("Questi codici arrivano da una versione diversa di OrthoBro: aggiorna l'app e il programma.");
+  const m = await apriCifrato(testo, testa, "Questi codici sono stati generati da un altro operatore. Torna indietro e mostra prima il tuo codice al computer: preparerà i codici per te."), nv = () => new Error("Questi codici arrivano da una versione diversa di OrthoBro: aggiorna l'app e il programma.");
   if (!m || m.v !== 1 || !Array.isArray(m.p)) throw nv(); return m;
 }
 async function vCamera(){
   const rifai = () => vCamera(), r = {vivo: true, parti: {}, msg: "", tot: 0, flusso: null, rifai};
   vista(`${BANNER()}<h1>Inquadra il computer</h1><div class="cam"><video id="vid" playsinline muted autoplay></video><canvas id="tela" hidden></canvas><i></i></div><div class="passi" id="passi"></div>
     <p id="camS" role="status" style="margin-bottom:14px">Apro la telecamera…</p><div class="msg" id="camE" role="alert"></div><div id="camB"></div>
-    <div class="card"><p class="sub" style="margin:0">Sul computer, collegato con il tuo nome: <b>«Aggiorna con il telefono»</b>. Se il telefono non ha nulla da passare, lì premi «mostra i codici».</p></div>${prova ? `<button class="b" id="finto">Usa un foglio di esempio</button>` : ""}`);
+    <div class="card"><p class="sub" style="margin:0">Sul computer: <b>«Aggiorna con il telefono»</b>. Se è collegato con il tuo nome e non hai nulla da passare, lì premi «mostra i codici». Se è collegato un collega, mostra prima il tuo codice.</p></div>${prova ? `<button class="b" id="finto">Usa un foglio di esempio</button>` : ""}`);
   cam = r; if ($("finto")) $("finto").onclick = () => { foglio = foglioFinto(); segna(); vFoglio(); };
   const errore = (t, bott, fai) => { if (!r.vivo) return; $("camS").textContent = ""; $("camE").textContent = t; $("camB").innerHTML = `<button class="b p" id="camR" style="margin-bottom:14px">${bott}</button>`; $("camR").onclick = fai; };
   try {
@@ -16019,7 +16019,8 @@ function vAgg(){
   const f = foglio ? campiF(foglio) : null, qualcosa = paz.length + r + ns;
   vista(`${BANNER()}<h1>Aggiorna con il computer</h1><div class="card"><h2>1. Dal telefono al computer</h2>${qualcosa ? `${riga("Pazienti nuovi", paz.length)}${f ? riga("Consegne eseguite", Object.keys(f.e).length + Object.keys(f.d).length) + riga("Consegne nuove", f.n.length) + riga("Farmaci sospesi o aggiunti", Object.keys(f.s).length + f.a.length) + riga("Esami e referti", f.l.length + f.r.length) : ""}${riga("Schemi creati qui", ns)}` : `<p class="sub" style="margin:0">Niente da passare.</p>`}${male.length ? `<div class="att" style="margin:10px 0 0">${male.map(z => `<b>${esc(((z.cognome || "") + " " + (z.nome || "")).trim() || "Paziente senza nome")}</b> resta qui: manca ${esc(pronto(z).join(", "))}.`).join("<br>")}</div>` : ""}</div>
     <div class="card"><h2>2. Dal computer al telefono</h2><p class="sub" style="margin:0">${foglio ? `Il tuo foglio è delle <b>${esc(foglio.t.slice(11, 16))}${foglio.g === oggi() ? "" : " del " + itData(foglio.g)}</b>. ` : ""}Arrivano consegne, terapie, sintesi cliniche e schemi cambiati.</p></div>
-    <button class="b p" id="aVai">${qualcosa ? "Mostra i codici al computer" : "Inquadra il computer"}</button>${qualcosa ? `<button class="b" id="aSolo">Salta: inquadra solo il computer</button>` : ""}<button class="b" id="aNo">Torna indietro</button><div class="info" style="margin-top:14px">Sul computer, con OrthoBro e collegato con il tuo nome, premi <b>«Aggiorna con il telefono»</b>.</div>`);
+    <button class="b p" id="aVai">${qualcosa ? "Mostra i codici al computer" : "Inquadra il computer"}</button>${qualcosa ? `<button class="b" id="aSolo">Salta: inquadra solo il computer</button>` : ""}${qualcosa || prova ? "" : `<button class="b" id="aMio">Sul computer è collegato un collega: mostra il mio codice</button>`}<button class="b" id="aNo">Torna indietro</button><div class="info" style="margin-top:14px">Sul computer, con OrthoBro aperto, premi <b>«Aggiorna con il telefono»</b>. Va bene anche se è collegato un collega: il computer ti riconosce dal codice, se sei un operatore abilitato.</div>`);
+  if ($("aMio")) $("aMio").onclick = () => vPassa(paz, sm);
   $("aVai").onclick = qualcosa ? () => vPassa(paz, sm) : () => vCamera(); if ($("aSolo")) $("aSolo").onclick = () => vCamera(); $("aNo").onclick = () => foglio ? vFoglio() : vCasa();
 }
 async function vPassa(paz, sm){
