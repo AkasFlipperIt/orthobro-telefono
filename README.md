@@ -1,10 +1,12 @@
 # OrthoBro Mobile
 
-App per cellulare che lavora insieme a OrthoBro 5.1 sul computer del reparto.
+App per cellulare che lavora insieme a OrthoBro 5.2 sul computer del reparto.
 
 - **Aggiorna con il computer** (pulsante ⇄ in ogni schermata): un solo passaggio. Prima il telefono mostra i codici con le sole novità (pazienti nuovi, consegne, farmaci, esami, referti, schemi creati qui); poi inquadra il computer e riceve il foglio aggiornato. Le modifiche si tolgono solo quando il computer conferma di averle salvate.
 - **Compilatore**: si parte dal tipo di intervento, con gli stessi pacchetti di documenti del computer, che li trova già spuntati; autocompila diagnosi, interventi, farmaci e consegne; legge tessera sanitaria, carta d'identità elettronica ed elenchi stampati di patologie e farmaci; comprende le schede del rischio trombosi e del dolore.
 - **Gestione consegne**: si spuntano e si aggiungono consegne; per ogni paziente si vedono la terapia (con «Sospendi» e «Aggiungi un farmaco») e la sintesi clinica in un'unica schermata, con l'andamento degli esami in monitoraggio, gli avvisi sui valori che cambiano in fretta e il diario degli ultimi giorni in sola lettura.
+- **Foglio operatore**: le richieste da inserire sul programma aziendale (laboratorio, radiologia, consulenze, altro). La richiesta spuntata esce anche dal foglio consegne e sul computer risulta «Richiesta evasa», non «Eseguita».
+- **Promemoria**: ogni ora le consegne critiche ancora da completare, se l'operatore dà il permesso. L'avviso dice solo quante sono. Si silenzia fino al prossimo aggiornamento dal computer oppure fino a fine giornata. Non usa server: funziona finché il telefono tiene aperta l'app, altrimenti compare alla riapertura. Non sostituisce il controllo del foglio consegne.
 - **Acquisizione esami e referti**: fotografa il foglio, il paziente si riconosce dal nome e dalla data di nascita. Degli esami si scelgono prima i valori da cercare; dei referti si propongono farmaci, controlli e idoneità. Entra solo quello che si conferma.
 - **Schemi e memoria**: gli schemi usati più spesso, senza pazienti.
 
