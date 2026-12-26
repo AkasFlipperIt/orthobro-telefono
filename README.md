@@ -1,18 +1,20 @@
 # OrthoBro Mobile
 
-App per cellulare con due parti:
+App per cellulare che lavora insieme a OrthoBro 5.0 sul computer del reparto.
 
-- **Compilatore**: autocompila diagnosi, interventi, farmaci e consegne; legge tessera sanitaria, carta d'identità elettronica ed elenchi stampati di patologie e farmaci; trasforma la scheda di un paziente in codici QR cifrati, da mostrare al lettore collegato al computer con OrthoBro 4.5 o successivo.
-- **Gestione consegne**: legge con la telecamera il foglio consegne mostrato dal computer (OrthoBro 4.6 o successivo), permette di spuntare e aggiungere consegne e riporta le modifiche con un codice QR.
-- **Schemi e memoria**: prende dal computer (OrthoBro 4.7 o successivo) gli schemi usati più spesso, senza pazienti.
+- **Aggiorna con il computer** (pulsante ⇄ in ogni schermata): un solo passaggio. Prima il telefono mostra i codici con le sole novità (pazienti nuovi, consegne, farmaci, esami, referti, schemi creati qui); poi inquadra il computer e riceve il foglio aggiornato. Le modifiche si tolgono solo quando il computer conferma di averle salvate.
+- **Compilatore**: si parte dal tipo di intervento, con gli stessi pacchetti di documenti del computer, che li trova già spuntati; autocompila diagnosi, interventi, farmaci e consegne; legge tessera sanitaria, carta d'identità elettronica ed elenchi stampati di patologie e farmaci; comprende le schede del rischio trombosi e del dolore.
+- **Gestione consegne**: si spuntano e si aggiungono consegne; per ogni paziente si vedono la terapia (con «Sospendi» e «Aggiungi un farmaco») e la sintesi clinica in un'unica schermata, con l'andamento degli esami in monitoraggio.
+- **Acquisizione esami e referti**: fotografa il foglio, il paziente si riconosce dal nome e dalla data di nascita. Degli esami si scelgono prima i valori da cercare; dei referti si propongono farmaci, controlli e idoneità. Entra solo quello che si conferma.
+- **Schemi e memoria**: gli schemi usati più spesso, senza pazienti.
 
 Qui c'è solo il programma: nessun dato di pazienti, nessuna password, nessuna chiave.
 
 - I codici sono cifrati con una chiave ricavata da nome utente e password: li apre solo chi usa le stesse credenziali.
 - La pagina non può inviare dati in rete. Le immagini della telecamera restano sul telefono e non vengono salvate.
-- Ogni modifica si salva sul telefono in una copia cifrata, che si cancella con «Esci», quando il computer ha ricevuto, oppure dopo 12 ore alla prima riapertura.
+- Ogni modifica si salva sul telefono in una copia cifrata, che si cancella con «Esci» oppure dopo 12 ore alla prima riapertura.
 - Restano sul telefono diagnosi, farmaci, schemi e consegne ricorrenti, senza pazienti.
-- Tessere e fogli si leggono dentro il telefono. Ogni lettura va controllata: i farmaci entrano uno per uno, solo se confermati.
+- Tessere e fogli si leggono dentro il telefono. Ogni lettura va controllata: i farmaci entrano uno per uno, solo se confermati; un numero letto senza certezza resta vuoto. Gli intervalli degli esami sono indicativi: vale il referto.
 - Dopo la prima apertura funziona anche senza rete.
 - L'uso con pazienti veri richiede l'autorizzazione dell'azienda sanitaria.
 
