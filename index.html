@@ -14335,9 +14335,9 @@ function svuota(){ letto = null; spegniOCR(0); pazienti = []; cur = null; foglio
 const BANNER = () => prova ? `<div class="att"><b>Prova:</b> usa solo dati inventati.</div>` : "";
 const etaT = z => { const n = SCHEDE.anni(z.data_nascita, oggi()); return n === null ? "" : `, ${n} ${n === 1 ? "anno" : "anni"}`; };
 function vElenco(){
-  cur = null;
-  vista(`${BANNER()}<h1>Pazienti da passare al computer</h1>
-    ${pazienti.length ? pazienti.map((z, i) => `<div class="paz"><div><b>${esc(((z.cognome || "") + " " + (z.nome || "")).trim() || "Senza nome")}</b>${etaT(z)}<span class="sub">${esc(z.diagnosi || "diagnosi da scrivere")}${(z.docs || []).length ? ` · ${nDoc(z.docs.length)}` : ""}</span></div><button class="b s" data-mod="${i}">Apri</button></div>`).join("") : `<p class="sub">Nessun paziente in attesa.</p>`}
+  cur = null; const uniti = unisciDoppi();
+  vista(`${BANNER()}<h1>Pazienti da passare al computer</h1>${DOPPI(uniti)}
+    ${pazienti.length ? pazienti.map((z, i) => `<div class="paz"><div><b>${esc(MAI(((z.cognome || "") + " " + (z.nome || "")).trim()) || "Senza nome")}${etaT(z)}</b><span class="sub">${esc(z.diagnosi || "diagnosi da scrivere")}${(z.docs || []).length ? ` · ${nDoc(z.docs.length)}` : ""}</span></div><button class="b s" data-mod="${i}">Apri</button></div>`).join("") : `<p class="sub">Nessun paziente in attesa.</p>`}
     <button class="b p" id="nuovo" style="margin:6px 0 14px">Nuovo paziente</button>${pazienti.length ? `<p class="sub" id="salvato">${testoSalvato()}</p>` : ""}${prova ? `<button class="b" id="esempio" style="margin:0 0 14px">Paziente di esempio già compilato</button>` : ""}${COSA_RESTA}`);
   $("nuovo").onclick = () => { cur = vuoto(); pazienti.push(cur); segna(); vPacchetto(); };
   if ($("esempio")) $("esempio").onclick = () => { cur = Object.assign(vuoto(), {cognome: "ESEMPIO", nome: "BRUNA", sesso: "F", data_nascita: "1939-10-11", residenza: "PALERMO", diagnosi: "FRATTURA COLLO FEMORE SINISTRO", lateralita: "Sinistra", intervento: "ENDOPROTESI D'ANCA", sintesi_clinica: "CADUTA ACCIDENTALE IN CASA. IPERTENSIONE, FIBRILLAZIONE ATRIALE.", allTipo: "si", allergie: "PENICILLINA", farmaci: [{farmaco: "BISOPROLOLO 2,5 MG", via: "orale", ore: [8], giorni: TUTTI()}, {farmaco: "RAMIPRIL 5 MG", via: "orale", ore: [20], giorni: TUTTI()}], consegne: "ESAMI DOMANI\nECG OGGI"}); pazienti.push(cur); vScheda(); };
@@ -14378,7 +14378,7 @@ function allineaScheda(sempre){
 }
 function vScheda(){
   const z = cur;
-  letto = null; vista(`${BANNER()}<div class="card" id="cDoc">${CARD_DOC(z)}</div><div class="card"><h2>Paziente</h2><div class="chips"><button type="button" id="dTS">Tessera sanitaria</button><button type="button" id="dCI">Carta d'identità</button></div>${ANAG()}</div>
+  letto = null; vista(`${BANNER()}<div class="card" id="cDoc">${CARD_DOC(z)}</div><div class="card"><h2>Paziente</h2><div class="chips"><button type="button" id="dTS">Tessera sanitaria</button><button type="button" id="dCI">Carta d'identità</button></div>${ANAG()}<div id="gia" role="status" hidden></div></div>
   <div class="card"><h2>Ricovero</h2>${segm("pre", "Tipo", [["false", "Ricovero"], ["true", "Pre-ricovero"]])}
     <div id="ric" ${z.pre ? "hidden" : ""}><label class="f">Data di ricovero<input type="date" data-k="data_ricovero" value="${esc(z.data_ricovero)}"></label><div class="due">${campo("letto", "Letto")}${campo("cartella", "N. cartella")}</div></div></div>
   <div class="card" id="cFoto" ${z.pre ? "" : "hidden"}><h2>Patologie e farmaci di casa</h2><div id="msgFoto"></div><p class="sub">Ha portato le scatole? Inquadra il codice: nome e dose si scrivono da soli. Ha un foglio stampato con l'elenco? Fotografalo. Tu confermi voce per voce.</p><button type="button" class="b p" id="bScat" style="margin:0 0 12px">Scansiona le scatole</button><button type="button" class="b p" id="bFoto" style="margin:0">Fotografa l'elenco</button></div>
@@ -14416,7 +14416,7 @@ function vScheda(){
     vAgg();
   };
   M.querySelector('[data-k="diagnosi"]').addEventListener("change", () => conta());
-  legaTerapia(); aggiornaCF(); allineaScheda(true);
+  legaTerapia(); aggiornaCF(); allineaScheda(true); disegnaGia();
 }
 // ---------------------------------------------------------------- foglio terapia: stesse voci, stessi orari e stesse regole del programma
 const ORE = [6, 8, 12, 14, 18, 20, 24], ORDINE = ["orale", "im", "sc", "ev", "altro"], BASE = "Assetto base";
@@ -14690,7 +14690,7 @@ function luogoSug(){
   $("sugL").hidden = !l.length || !!fatto; $("sugL").innerHTML = l.map((v, k) => `<button type="button" data-i="${k}"><span>${esc(etiL(v))}</span>${v.a ? "<small>soppresso</small>" : ""}</button>`).join("");
   $("sugL").querySelectorAll("button").forEach(q => q.onclick = () => { cur.luogo_nascita = i.value = etiL(l[+q.dataset.i]); $("sugL").hidden = true; aggiornaCF(); conta(); });
 }
-function conta(){ allineaScheda(); if (cur) cur.mod = adesso(); segna(); if ($("conta")) $("conta").innerHTML = testoSalvato(); }
+function conta(){ allineaScheda(); disegnaGia(); if (cur) cur.mod = adesso(); segna(); if ($("conta")) $("conta").innerHTML = testoSalvato(); }
 
 // ---------------------------------------------------------------- salvataggio cifrato a ogni modifica
 // Sul telefono resta una sola copia, cifrata con la chiave ricavata da nome utente e password. Si cancella con «Esci», quando il
@@ -16192,16 +16192,16 @@ function pezzoLargo(t){
   return v.every(x => x >= 0) && t.length === 19 + l && controllo(t.slice(0, -4)) === t.slice(-4) && idx >= 1 && idx <= tot ? {testa: t.slice(0, 4), msg: t.slice(4, 8), idx, tot, dati: t.slice(15, -4)} : null;
 }
 function vAgg(){
-  const paz = pazienti.filter(z => !pronto(z).length), male = pazienti.filter(z => pronto(z).length), r = daRiportare(), sm = prova ? {s: [], f: [], k: []} : schemiMiei(), ns = sm.s.length + sm.f.length + sm.k.length, riga = (t, q) => q ? `<div class="mem"><span>${t}</span><b>${q}</b></div>` : ""; cur = null;
+  const uniti = unisciDoppi(), paz = pazienti.filter(z => !pronto(z).length), male = pazienti.filter(z => pronto(z).length), r = daRiportare(), sm = prova ? {s: [], f: [], k: []} : schemiMiei(), ns = sm.s.length + sm.f.length + sm.k.length, riga = (t, q) => q ? `<div class="mem"><span>${t}</span><b>${q}</b></div>` : ""; cur = null;
   const f = foglio ? campiF(foglio) : null, qualcosa = paz.length + r + ns;
-  vista(`${BANNER()}<h1>Aggiorna con il computer</h1><div class="card"><h2>1. Dal telefono al computer</h2>${qualcosa ? `${riga("Pazienti nuovi", paz.length)}${f ? riga("Consegne eseguite", Object.keys(f.e).length + Object.keys(f.d).length) + riga("Richieste fatte", f.ri ? Object.keys(f.q).filter(c => !f.e[c]).length : 0) + riga("Consegne nuove", f.n.length) + riga("Farmaci sospesi o aggiunti", Object.keys(f.s).length + f.a.length) + riga("Esami e referti", f.l.length + f.r.length) + (f.x || []).map(x => riga("Passate da " + esc(x.da), x.n)).join("") : ""}${riga("Schemi creati qui", ns)}${quantiInParte() ? `<p class="sub" style="margin:8px 0 0">${quantiInParte() === 1 ? "Una consegna ha" : quantiInParte() + " consegne hanno"} solo una parte delle richieste fatte: resta su questo telefono e passa al computer quando sono fatte tutte.</p>` : ""}` : `<p class="sub" style="margin:0">Niente da passare.</p>`}${male.length ? `<div class="att" style="margin:10px 0 0">${male.map(z => `<b>${esc(((z.cognome || "") + " " + (z.nome || "")).trim() || "Paziente senza nome")}</b> resta qui: manca ${esc(pronto(z).join(", "))}.`).join("<br>")}</div>` : ""}</div>
+  vista(`${BANNER()}<h1>Aggiorna con il computer</h1>${DOPPI(uniti)}<div class="card"><h2>1. Dal telefono al computer</h2>${qualcosa ? `${riga("Pazienti nuovi", paz.length)}${f ? riga("Consegne eseguite", Object.keys(f.e).length + Object.keys(f.d).length) + riga("Richieste fatte", f.ri ? Object.keys(f.q).filter(c => !f.e[c]).length : 0) + riga("Consegne nuove", f.n.length) + riga("Farmaci sospesi o aggiunti", Object.keys(f.s).length + f.a.length) + riga("Esami e referti", f.l.length + f.r.length) + (f.x || []).map(x => riga("Passate da " + esc(x.da), x.n)).join("") : ""}${riga("Schemi creati qui", ns)}${quantiInParte() ? `<p class="sub" style="margin:8px 0 0">${quantiInParte() === 1 ? "Una consegna ha" : quantiInParte() + " consegne hanno"} solo una parte delle richieste fatte: resta su questo telefono e passa al computer quando sono fatte tutte.</p>` : ""}` : `<p class="sub" style="margin:0">Niente da passare.</p>`}${male.length ? `<div class="att" style="margin:10px 0 0">${male.map(z => `<b>${esc(((z.cognome || "") + " " + (z.nome || "")).trim() || "Paziente senza nome")}</b> resta qui: manca ${esc(pronto(z).join(", "))}.`).join("<br>")}</div>` : ""}</div>
     <div class="card"><h2>2. Dal computer al telefono</h2><p class="sub" style="margin:0">${foglio ? `Il tuo foglio è delle <b>${esc(foglio.t.slice(11, 16))}${foglio.g === oggi() ? "" : " del " + itData(foglio.g)}</b>. ` : ""}Arrivano consegne, terapie, sintesi cliniche e schemi cambiati.</p></div>
     <button class="b p" id="aVai">${qualcosa ? "Mostra i codici al computer" : "Inquadra il computer"}</button>${qualcosa ? `<button class="b" id="aSolo">Salta: inquadra solo il computer</button>` : ""}${qualcosa || prova ? "" : `<button class="b" id="aMio">Mostra il mio codice al computer</button>`}<button class="b" id="aCol">Ricevi consegne da un collega</button><button class="b" id="aNo">Torna indietro</button><div class="info" style="margin-top:14px">Sul computer, con OrthoBro aperto, premi l'<b>icona del codice QR</b> in alto a destra. Va bene anche se è collegato un collega: ti riconosce dal codice, oppure scegli il tuo nome dal menu.</div>`);
   $("aCol").onclick = () => vCamera("collega"); if ($("aMio")) $("aMio").onclick = () => vPassa(paz, sm);
   $("aVai").onclick = qualcosa ? () => vPassa(paz, sm) : () => vCamera(); if ($("aSolo")) $("aSolo").onclick = () => vCamera(); $("aNo").onclick = () => foglio ? vFoglio() : vCasa();
 }
 async function vPassa(paz, sm){
-  const id = sigla10(), f = foglio ? campiF(foglio) : null, o = {v: 1, id, t: adesso(), mk: (MEM.pc && MEM.pc.k) || "", fk: (f && f.k) || "", ak: (leggiPorta() || {}).i || ""}, c = consegnePerPC(); if (paz.length) o.p = paz.map(messaggio); if (c) o.c = c; if (f && (f.x || []).length) o.x = f.x.map(x => x.b);
+  const id = sigla10(), f = foglio ? campiF(foglio) : null, o = {v: 1, id, t: adesso(), mk: (MEM.pc && MEM.pc.k) || "", fk: (f && f.k) || "", ak: (leggiPorta() || {}).i || ""}, c = consegnePerPC(); if (paz.length){ o.p = paz.map(messaggio); paz.forEach(z => { z.inv = [id, firmaP(z)]; }); segna(); } if (c) o.c = c; if (f && (f.x || []).length) o.x = f.x.map(x => x.b);
   if (sm.s.length + sm.f.length + sm.k.length) o.s = {s: sm.s.map(x => [x.nome === BASE ? "Assetto base" : x.nome, x.farmaci.map(q => [q.via, q.farmaco, q.ore, giorniC(q.giorni, q.so)])]), f: sm.f.map(([k, x]) => [k.split("|")[0], k.slice(k.indexOf("|") + 1), x.nome, x.ore, giorniC(x.giorni)]), ...(sm.k.length ? {k: sm.k.map(x => [x.nome, x.docs])} : {})};
   invio = {id, paz, sm, foto: f ? JSON.parse(JSON.stringify({e: f.e, d: f.d, n: f.n, s: f.s, a: f.a, l: f.l, r: f.r, q: f.ri ? f.q : {}, x: f.x || []})) : null}; let C; try { C = await codiciLarghi(o, "OBT1"); } catch (e){ return chiedi(e.message, "Ho capito", () => {}); }
   const n = C.length, S = C.map(disegnaQR); let i = 0, auto = n > 1, giro = 0;
@@ -16259,8 +16259,8 @@ function ricevi(m, sicuro){
   // solo i pazienti cambiati: vale se il telefono ha proprio il foglio da cui e' partito il computer
   if (m.b && (!foglio || foglio.k !== m.b)){ invio = null; vAgg(); return chiedi("Questi codici contengono solo le modifiche a un foglio che il telefono non ha più. Sul computer premi «Invia il foglio completo» e inquadra di nuovo.", "Inquadra di nuovo", () => vCamera()); }
   if (m.pk && !prova) salvaPorta(m.pk);
-  if (ok) passato(); else invio = null; if (m.b) m.p = m.o.map(i => m.p.find(p => p[0] === i) || foglio.p.find(p => p[0] === i)).filter(Boolean); const v = foglio, nuovo = campiF({v: 1, t: m.t, g: m.g, u: m.u, nt: m.nt, k: m.k, an: m.an, f: m.f, p: m.p, ri: m.ri, cg: m.cg, e: {}, d: {}, n: []}), nov = novitaDa(v, nuovo); let persi = 0;
-  if (v) persi = riporta(campiF(v), nuovo);
+  if (ok) passato(); else invio = null; giaSalvati(m.ric); if (m.b) m.p = m.o.map(i => m.p.find(p => p[0] === i) || foglio.p.find(p => p[0] === i)).filter(Boolean); const v = foglio, nuovo = campiF({v: 1, t: m.t, g: m.g, u: m.u, nt: m.nt, k: m.k, an: m.an, f: m.f, p: righeUniche(m.p), ri: m.ri, cg: m.cg, e: {}, d: {}, n: []}), nov = novitaDa(v, nuovo); let persi = 0;
+  if (v) persi = riporta(rinumera(campiF(v), m.al), nuovo);
   if (v && v.x && v.x.length && !nuovo.x) nuovo.x = v.x; if (!nuovo.cg && m.b && v) nuovo.cg = v.cg;
   let sch = ""; if (m.m && m.m.v === 1){ const vuota = !MEM.pc; unisciSchemi(m.m); if (m.m.x && vuota) sch = "Gli schemi arrivati sono solo quelli cambiati: sul computer premi «Telefono nuovo: invia tutti gli schemi» per averli tutti."; else sch = "Schemi aggiornati."; } if (MEM.pc){ MEM.pc.k = m.mk || ""; MEM.pc.il = adesso(); salvaMem(); }
   foglio = nuovo; foglioNuovoAv(); segna(); vFoglio();
@@ -16315,13 +16315,54 @@ async function vCodiciC(c){
 }
 // il foglio del collega prende il posto di quello che c'e', con le sue modifiche gia' applicate; restano le mie non ancora sul computer
 function riceviPassate({m, da}){
-  const v = foglio ? campiF(foglio) : null, suo = campiF({...m.f, e: {}, d: {}, n: []}), mioRecente = v && v.g === suo.g && v.t > suo.t, nuovo = mioRecente ? v : suo; let persi = 0; const A = m.c || null;
+  const v = foglio ? campiF(foglio) : null, suo = campiF({...m.f, p: righeUniche(m.f.p), e: {}, d: {}, n: []}), mioRecente = v && v.g === suo.g && v.t > suo.t, nuovo = mioRecente ? v : suo; let persi = 0; const A = m.c || null;
   if (A) applicaFoto(nuovo, A, da);
   if (v && !mioRecente){ persi = riporta(v, nuovo); nuovo.cg = v.cg; nuovo.nt = v.nt; }
   const X = new Map(((v && v.x) || []).map(x => [x.u, x])); (m.x || []).forEach(x => { if (x.u !== inBase64(ident)) X.set(x.u, x); }); nuovo.x = [...X.values()]; delete nuovo.k;          // senza base: il computer rimandera' il foglio completo
   foglio = nuovo; RIA = ""; foglioNuovoAv(); segna(); vFoglio(); const k = passateN(nuovo), crit = nuovo.p.reduce((s, p) => s + aperteDi(p).filter(c => c[4]).length, 0);
   finestra(`<h2>Consegne ricevute</h2><p>Da <b>${esc(da)}</b>, ore ${esc(m.t.slice(11, 16))}: ${nuovo.p.length} ${nuovo.p.length === 1 ? "paziente" : "pazienti"}, ${daFare()} consegne da fare${crit ? `, <b class="rosso">${crit} ${crit === 1 ? "critica" : "critiche"}</b>` : ""}.</p>${k ? `<div class="info">${k} ${k === 1 ? "modifica non era" : "modifiche non erano"} ancora sul computer: ${k === 1 ? "passerà" : "passeranno"} con il tuo prossimo «Aggiorna», a nome di chi ${k === 1 ? "l'ha fatta" : "le ha fatte"}.</div>` : ""}${mioRecente ? `<div class="info">Il tuo foglio era più recente (ore ${esc(v.t.slice(11, 16))}): è rimasto quello, con le modifiche di ${esc(da)}.</div>` : ""}${persi ? `<div class="att">${persi} ${persi === 1 ? "tua modifica riguardava" : "tue modifiche riguardavano"} consegne o pazienti che non ci sono più: ${persi === 1 ? "è stata tolta" : "sono state tolte"}.</div>` : ""}<button type="button" class="b p" id="nvO" style="margin-top:12px">Ho visto</button>`); $("nvO").onclick = chiudiF;
 }
+// ---------------------------------------------------------------- un paziente, una scheda sola (stessa regola del computer: doppioni.py)
+const soloL = v => String(v || "").normalize("NFD").toUpperCase().replace(/[^A-Z]/g, ""), cfB = z => { const c = String(z.codice_fiscale || "").toUpperCase().replace(/\s/g, ""); return c.length === 16 ? c : ""; };
+function stessoP(a, b){
+  const g = soloL(a.cognome), n = soloL(a.nome), d = a.data_nascita, sg = g && g === soloL(b.cognome), sn = n && n === soloL(b.nome), sd = d && d === b.data_nascita, x = cfB(a), y = cfB(b);
+  return x && x === y ? !!(sg || sn || sd) : !!(sg && sn && sd && !(x && y));
+}
+// v entra in n, che e' la piu' recente: i campi vuoti si completano, le consegne si sommano, un'allergia non si perde mai
+function fondiP(n, v){
+  const righe = t => String(t || "").split("\n").map(x => x.trim()).filter(Boolean), si = [v, n].filter(z => z.allTipo === "si" && String(z.allergie || "").trim());
+  const tipo = si.length ? "si" : n.allTipo || v.allTipo, all = si.length === 2 && !MAI(n.allergie).includes(MAI(v.allergie).trim()) ? MAI(v.allergie).includes(MAI(n.allergie).trim()) ? v.allergie : `${v.allergie}; ${n.allergie}` : si.length ? si[si.length - 1].allergie : "";
+  const far = !n.farmaci.length && v.farmaci.length, doc = !(n.docs || []).length && (v.docs || []).length, cons = righe(n.consegne); righe(v.consegne).forEach(r => { if (!cons.some(x => MAI(x) === MAI(r))) cons.push(r); });
+  if (far){ n.farmaci = v.farmaci; n.ter = v.ter; } if (doc){ n.docs = v.docs; n.pk = v.pk; }
+  Object.entries(v).forEach(([k, x]) => { if (!k.startsWith("_") && !["farmaci", "ter", "docs", "pk", "consegne", "allTipo", "allergie", "sosp", "inv", "mod", "creato", "pre"].includes(k) && (n[k] === undefined || n[k] === null || n[k] === "")) n[k] = x; });
+  n.sosp = {...(v.sosp || {}), ...(n.sosp || {})}; n.allTipo = tipo; n.allergie = all; n.consegne = cons.join("\n"); if (v.creato < n.creato) n.creato = v.creato; n.mod = adesso(); return n;
+}
+// pazienti da passare scritti due volte: ne resta uno. Restituisce i nomi uniti
+function unisciDoppi(){
+  const nomi = [], quando = z => z.mod || z.creato || "";
+  for (let i = 0; i < pazienti.length; i++) for (let j = i + 1; j < pazienti.length; j++) if (stessoP(pazienti[i], pazienti[j])){
+    const a = pazienti[i], b = pazienti[j], n = quando(b) >= quando(a) ? b : a, v = n === a ? b : a; fondiP(n, v); pazienti = pazienti.filter(z => z !== v); if (cur === v) cur = n; nomi.push(`${MAI(n.cognome)} ${MAI(n.nome)}`.trim()); i = -1; break;
+  }
+  if (nomi.length) segna(); return [...new Set(nomi)];
+}
+const DOPPI = l => l.length ? `<div class="ok">${l.map(esc).join(", ")}: ${l.length === 1 ? "era scritto" : "erano scritti"} due volte. Resta una scheda sola per paziente, con i dati più recenti.</div>` : "";
+// il paziente che si sta scrivendo e' gia' nel telefono o nel foglio del reparto?
+const nelFoglio = z => foglio && soloL(z.cognome) && soloL(z.nome) && foglio.p.find(p => soloL(String(p[2]).split(",")[0]) === soloL(z.cognome) + soloL(z.nome) && (!z.data_nascita || !(sin(p) || {}).n || sin(p).n === z.data_nascita));
+function disegnaGia(){
+  const b = $("gia"), z = cur; if (!b || !z) return; const g = pazienti.find(x => x !== z && stessoP(x, z)), f = !g && nelFoglio(z), certo = f && z.data_nascita && (sin(f) || {}).n; b.hidden = !g && !f; if (b.hidden){ b.innerHTML = ""; return; }
+  b.className = certo || g ? "info" : "att"; b.innerHTML = g ? "Questo paziente è già tra quelli da passare: le due schede diventano una, con i dati più recenti."
+    : certo ? `È già ricoverato${f[1] ? `, letto ${esc(f[1])}` : ""}: il computer aggiorna la sua scheda, non ne crea un'altra.` : `C'è già <b>${esc(String(f[2]).split(",")[0])}</b>${f[1] ? `, letto ${esc(f[1])}` : ""}. ${z.data_nascita ? "Sul computer manca la sua data di nascita: ti chiederà se è la stessa persona." : "Scrivi la data di nascita: il computer capisce se è la stessa persona."}`;
+}
+// lo stesso numero due volte nel foglio: vale l'ultimo arrivato
+const righeUniche = l => [...new Map(l.map(p => [p[0], p])).values()];
+// schede e consegne unite sul computer: le modifiche ancora sul telefono seguono il numero nuovo
+function rinumera(f, al){
+  if (!al || !Object.keys(al).length) return f; const q = i => al[i] || i, chiaviC = o => Object.fromEntries(Object.entries(o || {}).map(([c, v]) => [q(c), [q(v[0]), ...v.slice(1)]])), chiaviP = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => { const i = k.lastIndexOf("|"); return [q(k.slice(0, i)) + k.slice(i), v]; }));
+  f.e = chiaviC(f.e); f.q = chiaviC(f.q); f.qp = chiaviC(f.qp); f.d = chiaviP(f.d); f.s = chiaviP(f.s); ["n", "a", "l", "r"].forEach(k => { f[k] = (f[k] || []).map(x => [q(x[0]), ...x.slice(1)]); }); return f;
+}
+// quello che si e' mandato al computer: se l'app si chiude prima della ricevuta, al prossimo aggiornamento non si ripassa da capo
+const firmaP = z => { let h = 0; for (const c of JSON.stringify(messaggio(z))) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+function giaSalvati(ric){ const v = pazienti.filter(z => z.inv && (ric || []).includes(z.inv[0]) && z.inv[1] === firmaP(z)); if (v.length){ v.forEach(impara); pazienti = pazienti.filter(z => !v.includes(z)); segna(); } return v.length; }
 
 // ---------------------------------------------------------------- protezioni
 $("casa").onclick = () => vCasa();
