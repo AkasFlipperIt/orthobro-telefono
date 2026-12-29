@@ -46,7 +46,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .chips button{min-height:44px;border:1.5px solid var(--line);background:#fff;border-radius:22px;padding:0 14px;font-size:15px}
 .chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}.chips button[aria-pressed=true] small{color:#d6ece4}
 .far{border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
-.far .chips{margin:8px 0 0}.far .chips button{min-width:44px;padding:0 8px}
+.gsett{gap:6px;margin-bottom:8px}.gsett button{flex:1 1 40px;min-width:40px;padding:0 2px;text-transform:capitalize}.far .chips{margin:8px 0 0}.far .chips button{min-width:44px;padding:0 8px}
 .far .riga{margin-top:10px}
 .info{background:var(--acc2);border-radius:12px;padding:12px 14px;font-size:15px;margin-bottom:14px}
 .info ul,.card ul,.card ol{margin:6px 0 0;padding-left:20px}.info li,.card li{margin-bottom:5px}
@@ -14224,7 +14224,7 @@ function messaggio(z){
   if (!z.pre && z.data_ricovero) p.data_ricovero = z.data_ricovero;
   const o = {t: z.creato, p}; if (z.mod && z.mod > z.creato) o.k = z.mod;
   const a = z.allTipo === "no" ? "NESSUNA NOTA" : z.allTipo === "si" ? MAI(z.allergie).trim() : ""; if (a) o.a = a;
-  const f = z.farmaci.map(x => { const r = x.giorni, l = [x.via, x.farmaco, x.ore]; if (r.tipo !== "tutti" || r.dal > 1 || r.al > 0 || x.so) l.push(r.tipo === "pergiorno" ? {t: "p", d: r.dal, s: r.schema} : Object.assign({t: r.tipo[0], d: r.dal, a: r.al}, r.tipo === "ogni" ? {n: r.n} : {}, r.tipo === "elenco" ? {l: r.lista} : {}, x.so ? {so: 1} : {})); return l; }); if (f.length){ o.f = f; o.i = [z.ter.inizio, z.ter.fogli]; }
+  const f = z.farmaci.map(x => { const r = x.giorni, l = [x.via, x.farmaco, x.ore]; if (r.tipo !== "tutti" || r.dal > 1 || r.al > 0 || x.so) l.push(r.tipo === "pergiorno" ? {t: "p", d: r.dal, s: r.schema} : Object.assign({t: r.tipo[0], d: r.dal, a: r.al}, r.tipo === "ogni" ? {n: r.n} : {}, r.tipo === "elenco" ? {l: r.lista} : {}, settC(r, z.ter.inizio), x.so ? {so: 1} : {})); return l; }); if (f.length){ o.f = f; o.i = [z.ter.inizio, z.ter.fogli]; }
   const rfv = redFlagDi(z); if (Object.keys(rfv).length) o.s = rfv;
   if (z.ter.alim.trim()) o.al = MAI(z.ter.alim).trim();
   if (z.pre) o.r = 1;
@@ -14439,6 +14439,7 @@ function leggiPG(t){
   return out;
 }
 function giorniDi(r, tot){
+  if (settDi(r)) return settGiorni(r, tot, T().inizio || oggi());
   let out = [];
   if (r.tipo === "pergiorno"){ const dal = Math.max(1, r.dal || 1); (r.schema || []).forEach((o, i) => { if (o.length && dal + i <= tot) out.push(dal + i); }); return out; }
   if (r.tipo === "elenco"){
@@ -14453,10 +14454,10 @@ const perG = r => (r.schema || []).map(o => o.length ? o.join("-") : "—").join
 const testoOrari = f => f.so ? "SO (sala operatoria)" : f.giorni.tipo === "pergiorno" ? perG(f.giorni) : f.ore.length ? f.ore.join(" - ") : "al bisogno";
 function descrRegola(r){
   const fine = r.al > 0 ? ` al giorno ${r.al}` : "", dal = (r.dal || 1) > 1 ? ` dal giorno ${r.dal}` : (fine ? " dal giorno 1" : "");
-  return r.tipo === "tutti" ? "Tutti i giorni" + dal + fine : r.tipo === "alterni" ? "Giorni alterni" + dal + fine : r.tipo === "ogni" ? `Ogni ${r.n} giorni` + dal + fine : r.tipo === "pergiorno" ? `Dal giorno ${r.dal || 1}, giorno per giorno` : "Giorni " + (r.lista || "—");
+  return r.tipo === "tutti" ? "Tutti i giorni" + dal + fine : r.tipo === "alterni" ? "Giorni alterni" + dal + fine : r.tipo === "ogni" ? `Ogni ${r.n} giorni` + dal + fine : r.tipo === "pergiorno" ? `Dal giorno ${r.dal || 1}, giorno per giorno` : settDi(r) ? settTesto(r.sett).replace(/^./, c => c.toUpperCase()) + dal + fine : "Giorni " + (r.lista || "—");
 }
 const descrSchema = x => x.giorni.tipo === "pergiorno" ? `${descrRegola(x.giorni)}: ${perG(x.giorni)}` : `${x.ore.length ? x.ore.join("-") : "al bisogno"} · ${descrRegola(x.giorni).toLowerCase()}`;
-function firma(f){ const r = f.giorni; return r.tipo === "pergiorno" ? JSON.stringify([[], {tipo: r.tipo, dal: +r.dal || 1, schema: r.schema || []}]) : JSON.stringify([f.ore.slice().sort((a, b) => a - b), {tipo: r.tipo, dal: +r.dal || 1, al: +r.al || 0, n: +r.n || 2, lista: r.lista || ""}]); }
+function firma(f){ const r = f.giorni; return r.tipo === "pergiorno" ? JSON.stringify([[], {tipo: r.tipo, dal: +r.dal || 1, schema: r.schema || []}]) : JSON.stringify([f.ore.slice().sort((a, b) => a - b), {tipo: r.tipo, dal: +r.dal || 1, al: +r.al || 0, n: +r.n || 2, lista: settDi(r) ? "" : r.lista || "", ...(settDi(r) ? {sett: settDi(r)} : {})}]); }
 // quando il paziente e' passato al computer: quel che e' stato usato sale in cima ai suggerimenti
 function impara(z){ z.farmaci.forEach(f => { const k = f.via + "|" + f.farmaco, s = firma(f); MEM.conti[k] = (MEM.conti[k] || 0) + 1; if (!f.so) (MEM.uso[k] = MEM.uso[k] || {})[s] = (MEM.uso[k][s] || 0) + 1; }); imparaTesti(z); salvaMem(); }
 function noti(){
@@ -14515,9 +14516,10 @@ const TERAPIA = () => `<div class="card" id="cTer"><h2>Foglio terapia</h2>
     <div id="gOre"><label class="f">Frequenza<select id="fFreq"><option value="?">— scegli la frequenza —</option><option value="8">1 volta al giorno (8)</option><option value="8,20">2 volte al giorno (8 - 20)</option><option value="8,14,20">3 volte al giorno (8 - 14 - 20)</option><option value="6,12,18,24">Ogni 6 ore (6 - 12 - 18 - 24)</option><option value="">Al bisogno (nessun orario)</option><option value="x">Orari personalizzati</option></select></label>
       <div class="et">Orari (tocca per cambiare)</div><div class="chips ore" id="fOre" role="group" aria-label="Orari"></div>
       <label class="f">Altro orario, da 1 a 24 (va nella colonna più vicina)<input type="text" id="fOreX" inputmode="numeric" placeholder="es. 16 oppure 10, 22" autocomplete="off"></label></div>
-    <label class="f">Giorni<select id="gTipo"><option value="tutti">Tutti i giorni</option><option value="alterni">A giorni alterni</option><option value="ogni">Ogni N giorni</option><option value="elenco">Solo i giorni indicati</option><option value="pergiorno">Orari diversi giorno per giorno</option></select></label>
+    <label class="f">Giorni<select id="gTipo"><option value="tutti">Tutti i giorni</option><option value="alterni">A giorni alterni</option><option value="ogni">Ogni N giorni</option><option value="settimana">Giorni della settimana</option><option value="elenco">Solo i giorni indicati</option><option value="pergiorno">Orari diversi giorno per giorno</option></select></label>
     <div class="due" id="gStd"><label class="f">Dal giorno<input type="text" inputmode="numeric" id="gDal" value="1" maxlength="3"></label><label class="f" id="gAlB">Al giorno<input type="text" inputmode="numeric" id="gAl" maxlength="3" placeholder="fino alla fine"></label></div>
     <label class="f" id="gNB" hidden>Ogni quanti giorni<input type="text" inputmode="numeric" id="gN" value="3" maxlength="2"></label>
+    <div id="gSB" hidden>${SETTIM("gW")}</div>
     <label class="f" id="gLB" hidden>Quali giorni (es. 1,3,5-8)<input type="text" id="gLista" autocomplete="off"></label>
     <label class="f" id="gPGB" hidden>Orari giorno per giorno: separa i giorni con /<input type="text" id="gPG" placeholder="es. 18,24 / 6" autocomplete="off"></label>
     <p class="sub" id="gAnt"></p>
@@ -14534,10 +14536,10 @@ function mettiOre(l){
 }
 const freqDa = o => { const k = o.join(","); return [...$("fFreq").options].some(x => x.value === k) ? k : "x"; };
 const num = (i, d) => { const n = parseInt($(i).value, 10); return n > 0 ? n : d; };
-function regola(){ const r = {tipo: $("gTipo").value, dal: num("gDal", 1), al: num("gAl", 0), n: Math.max(2, num("gN", 2)), lista: $("gLista").value.trim()}; if (r.tipo === "pergiorno"){ r.schema = leggiPG($("gPG").value) || []; r.al = 0; } return r; }
-function mettiGiorni(r){ $("gTipo").value = r.tipo || "tutti"; $("gDal").value = r.dal || 1; $("gAl").value = r.al || ""; $("gN").value = r.tipo === "ogni" ? r.n : 3; $("gLista").value = r.lista || ""; $("gPG").value = r.tipo === "pergiorno" ? (r.schema || []).map(o => o.join(",")).join(" / ") : ""; anteG(); }
+function regola(){ const r = {tipo: $("gTipo").value, dal: num("gDal", 1), al: num("gAl", 0), n: Math.max(2, num("gN", 2)), lista: $("gLista").value.trim()}; if (r.tipo === "pergiorno"){ r.schema = leggiPG($("gPG").value) || []; r.al = 0; } if (gAtt()){ const s = gSet.scelti(); Object.assign(r, s.length === 7 ? {tipo: "tutti"} : {tipo: "elenco", lista: "", sett: s}); } return r; }
+function mettiGiorni(r){ $("gTipo").value = settDi(r) ? "settimana" : r.tipo || "tutti"; gSet.metti(settDi(r) || []); $("gDal").value = r.dal || 1; $("gAl").value = r.al || ""; $("gN").value = r.tipo === "ogni" ? r.n : 3; $("gLista").value = r.lista || ""; $("gPG").value = r.tipo === "pergiorno" ? (r.schema || []).map(o => o.join(",")).join(" / ") : ""; anteG(); }
 function anteG(){
-  const r = regola(), t = r.tipo; $("gStd").hidden = t === "elenco"; $("gAlB").hidden = t === "pergiorno"; $("gNB").hidden = t !== "ogni"; $("gLB").hidden = t !== "elenco"; $("gPGB").hidden = t !== "pergiorno"; $("gOre").hidden = t === "pergiorno";
+  const r = regola(), t = gAtt() ? "settimana" : r.tipo; $("gSB").hidden = t !== "settimana"; $("gStd").hidden = t === "elenco"; $("gAlB").hidden = t === "pergiorno"; $("gNB").hidden = t !== "ogni"; $("gLB").hidden = t !== "elenco"; $("gPGB").hidden = t !== "pergiorno"; $("gOre").hidden = t === "pergiorno";
   if (t === "pergiorno" && leggiPG($("gPG").value) === null){ $("gAnt").textContent = "Orari non validi: usa numeri da 1 a 24."; return; }
   const g = giorniDi(r, giorniTot()); $("gAnt").textContent = g.length ? "Giorni di somministrazione: " + g.map(x => `${x} (${dataG(x)})`).join(", ") : "Nessun giorno nel periodo impostato.";
 }
@@ -14570,6 +14572,7 @@ function schemiF(){
 function daForm(){
   const nome = nomeF(), r = regola(), no = t => { $("errF").textContent = t; return null; };
   if (!nome) return no("Scegli un farmaco o scrivine uno.");
+  if (gAtt() && gSet.errore(nome)) return no(gSet.errore(nome));
   if (r.tipo === "elenco" && !giorniDi(r, 999).length) return no("Indica almeno un giorno, ad esempio 1,3,5-8.");
   if (r.al > 0 && r.al < r.dal) return no("Il giorno finale è prima di quello iniziale.");
   if (r.tipo === "pergiorno"){ const s = leggiPG($("gPG").value); if (!s || !s.some(o => o.length)) return no("Scrivi gli orari giorno per giorno, ad esempio 18,24 / 6 (orari da 1 a 24)."); }
@@ -14614,14 +14617,14 @@ function profilassi(){
     chiudiF(); pulisciF(); disegnaF(); };
 }
 function legaTerapia(){
-  edit = -1; $("tInizio").onchange = e => { T().inizio = e.target.value; anteG(); disegnaF(); }; $("tFogli").onchange = e => { T().fogli = +e.target.value; anteG(); disegnaF(); }; $("tAlim").oninput = e => { T().alim = e.target.value; conta(); };
+  gSet = legaSett("gW", () => { $("errF").textContent = ""; anteG(); }); edit = -1; $("tInizio").onchange = e => { T().inizio = e.target.value; anteG(); disegnaF(); }; $("tFogli").onchange = e => { T().fogli = +e.target.value; anteG(); disegnaF(); }; $("tAlim").oninput = e => { T().alim = e.target.value; conta(); };
   $("selSch").onchange = () => { schemiS($("selSch").value); $("msgSch").textContent = ""; }; $("schOk").onclick = () => { const s = MEM.schemi.find(x => x.nome === $("selSch").value); if (s) applica(s, true); };
   $("schNo").onclick = () => { const n = $("selSch").value; chiedi(`Eliminare lo schema «${n}» da questo telefono?`, "Elimina", () => { MEM.schemi = MEM.schemi.filter(x => x.nome !== n); salvaMem(); schemiS(); $("bBase").hidden = !MEM.schemi.some(x => x.nome === BASE); }, true); };
   $("schSalva").onclick = () => chiediNome("Nome dello schema", "es. Protesi d'anca post-op", $("selSch").value, "Restano sul telefono solo i farmaci, mai il paziente.", n => { const l = cur.farmaci.map(f => ({via: f.via, farmaco: f.farmaco, ore: f.ore, giorni: f.giorni, ...(f.so ? {so: true} : {})})); MEM.schemi = MEM.schemi.filter(x => x.nome !== n).concat({nome: n, farmaci: copia(l), mio: 1}).sort((a, b) => a.nome.localeCompare(b.nome)); salvaMem(); schemiS(n); $("bBase").hidden = !MEM.schemi.some(x => x.nome === BASE); }, n => MEM.schemi.some(x => x.nome === n));
   $("fNome").oninput = () => { notaVia = ""; $("errF").textContent = ""; cercaF(); viaDaNome(); schemiF(); }; $("fVia").onchange = () => { notaVia = ""; schemiF(); };
   $("fFreq").onchange = () => { const v = $("fFreq").value; if (v !== "x") mettiOre(v && v !== "?" ? v.split(",").map(Number) : []); $("errF").textContent = ""; }; $("fOreX").oninput = () => { $("fFreq").value = "x"; };
   ["gTipo", "gDal", "gAl", "gN", "gLista", "gPG"].forEach(k => $(k).addEventListener("input", anteG));
-  $("fOk").onclick = () => { const f = daForm(); if (!f) return; const prima = redFlag().map(v => v.id); if (edit >= 0){ if (cur.farmaci[edit].so) f.so = true; cur.farmaci[edit] = f; } else cur.farmaci.push(f); const l = MEM.farmaci[f.via] = MEM.farmaci[f.via] || []; if ($("fRic").checked && !l.includes(f.farmaco)){ l.push(f.farmaco); salvaMem(); } pulisciF(); disegnaF(); nuoveRF(prima); };
+  $("fOk").onclick = () => { const f = daForm(); if (!f) return; const prima = redFlag().map(v => v.id); if (edit >= 0){ if (cur.farmaci[edit].so) f.so = true; cur.farmaci[edit] = f; } else cur.farmaci.push(f); if (gAtt() && gSet.altro()) cur.farmaci.splice(cur.farmaci.indexOf(f) + 1, 0, {...copia(f), farmaco: gSet.altro(), giorni: {...f.giorni, sett: altriG(f.giorni.sett)}}); const l = MEM.farmaci[f.via] = MEM.farmaci[f.via] || []; if ($("fRic").checked && !l.includes(f.farmaco)){ l.push(f.farmaco); salvaMem(); } pulisciF(); disegnaF(); nuoveRF(prima); };
   $("fAnn").onclick = pulisciF;
   $("fSch").onclick = () => { const f = daForm(); if (!f) return; const k = f.via + "|" + f.farmaco; chiediNome("Nome dello schema per " + f.farmaco, "es. Profilassi intervento", "", "", n => { MEM.schemi_farmaco[k] = (MEM.schemi_farmaco[k] || []).filter(x => x.nome !== n).concat({nome: n, ore: f.ore, giorni: f.giorni, mio: 1}); salvaMem(); schemiF(); }); };
   $("fVia0").onclick = () => { const n = nomeF(), v = $("fVia").value; if (!n || !noti().some(x => x.via === v && x.nome === n)){ $("errF").textContent = "Scrivi o scegli il farmaco da togliere dalla memoria."; return; } chiedi(`Togliere «${n}» (${VIE[v]}) dalla memoria?`, "Togli", () => { MEM.farmaci[v] = (MEM.farmaci[v] || []).filter(x => x !== n); delete MEM.conti[v + "|" + n]; delete MEM.uso[v + "|" + n]; delete MEM.schemi_farmaco[v + "|" + n]; salvaMem(); pulisciF(); }, true); };
@@ -15452,7 +15455,7 @@ function unisciSchemi(m){
   const mx = (o, k, n) => { if (k && typeof k === "string") o[k] = Math.max(o[k] || 0, +n || 1); }, coppie = (o, l) => (l || []).forEach(x => mx(o, x[0], x[1]));
   coppie(MEM.int, m.i); coppie(MEM.cons, m.c); coppie(MEM.all, m.a); coppie(MEM.alim, m.l); if (m.k) MEM.pk = Array.isArray(m.k.p) ? {p: m.k.p.filter(x => Array.isArray(x) && Array.isArray(x[1])), t: m.k.t || {}} : null; if (m.k) MEM.pkmiei = (MEM.pkmiei || []).filter(x => x.mio);
   m.p.forEach(([t, n, i, f, s]) => { const d = MEM.dia[t] = MEM.dia[t] || {n: 0, i: {}, f: {}, s: {}}; d.s = d.s || {}; d.n = Math.max(d.n, +n || 1); coppie(d.i, i); (f || []).forEach(x => mx(d.f, x[0] + "|" + x[1], x[2])); coppie(d.s, s); });
-  const reg = x => { const g = {...TUTTI(), ...(x || {})}; return g; };
+  const reg = x => { const g = {...TUTTI(), ...(x || {})}; if (settDi(g)) g.lista = ""; return g; };
   (m.f || []).forEach(([via, nome, n, o, nominati]) => { if (!VIE[via] || !nome) return; const k = via + "|" + nome, l = MEM.farmaci[via] = MEM.farmaci[via] || []; if (!l.includes(nome)) l.push(nome); if (n) mx(MEM.conti, k, n); (o || []).forEach(([r, q]) => { const s = firma({ore: r[0] || [], giorni: reg(r[1])}); mx(MEM.uso[k] = MEM.uso[k] || {}, s, q); });
     (nominati || []).forEach(([nm, ore, g]) => { MEM.schemi_farmaco[k] = (MEM.schemi_farmaco[k] || []).filter(x => x.nome !== nm).concat({nome: nm, ore, giorni: reg(g)}); }); });
   (m.s || []).forEach(([nome, far]) => { const n = nome === "ASSETTO BASE" ? BASE : nome; MEM.schemi = MEM.schemi.filter(x => x.nome.toUpperCase() !== n.toUpperCase()).concat({nome: n, farmaci: far.map(f => ({via: VIE[f.via] ? f.via : "altro", farmaco: String(f.farmaco), ore: f.ore || [], giorni: reg(f.giorni), ...(f.so ? {so: true} : {})}))}); }); MEM.schemi.sort((a, b) => a.nome.localeCompare(b.nome));
@@ -15889,17 +15892,20 @@ function nuovoFar(p, dopo, pre, rendi){
   const al = (p[6] || [])[0], l = terDi(p) || []; let dal = oggi(), doppio = false;
   finestra(`<h2>${pre ? "Correggi il farmaco" : "Aggiungi un farmaco"}</h2><p class="sub">${nomeP(p)}</p>${al && !/^(NEGA|NESSUN|NO\b|NON NOTE)/i.test(al) ? `<div class="att" style="margin-bottom:10px"><b>Allergie:</b> ${esc(al)}</div>` : ""}<label class="f">Farmaco, dosaggio e forma<input type="text" id="qN" class="maiu" maxlength="120" placeholder="Scrivi le prime lettere" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters"></label><div class="sug" id="qS" hidden></div>
     <label class="f">Via<select id="qV"><option value="orale">Orale</option><option value="im">Intramuscolare (IM)</option><option value="sc">Sottocutanea (SC)</option><option value="ev">Endovena (EV)</option><option value="altro">Altro / varie</option></select></label><div class="et">Orari</div><div class="chips ore" id="qO"></div>
-    <div class="et">Da quando</div><div class="seg" role="group" aria-label="Da quando"><button type="button" data-g="0" aria-pressed="true">Oggi</button><button type="button" data-g="1" aria-pressed="false">Domani</button><button type="button" data-g="x" aria-pressed="false">Altro</button></div><label class="f" id="qB" hidden>Dal giorno<input type="date" id="qG" value="${dal}"></label><label class="f">Fino al (vuoto: finché non lo sospendi)<input type="date" id="qA"></label>
+    <div class="et">Da quando</div><div class="seg" role="group" aria-label="Da quando"><button type="button" data-g="0" aria-pressed="true">Oggi</button><button type="button" data-g="1" aria-pressed="false">Domani</button><button type="button" data-g="x" aria-pressed="false">Altro</button></div><label class="f" id="qB" hidden>Dal giorno<input type="date" id="qG" value="${dal}"></label><label class="f">Fino al (vuoto: finché non lo sospendi)<input type="date" id="qA"></label>${rendi ? "" : `<label class="f">Giorni<select id="qT"><option value="">Tutti i giorni</option><option value="s">Giorni della settimana</option></select></label><div id="qSB" hidden>${SETTIM("qW")}</div>`}
     <div class="msg" id="qE" role="alert"></div><button type="button" class="b p" id="qK">${pre ? "Conferma" : "Aggiungi"}</button><button type="button" class="b" id="qX">Annulla</button>`);
   let ore = [], bis = false; const F = $("finC"), dis = () => { $("qO").innerHTML = [...new Set([6, 8, 12, 14, 18, 20, 22, 24, ...ore])].sort((a, b) => a - b).map(o => `<button type="button" data-o="${o}" aria-pressed="${ore.includes(o)}">${o}</button>`).join("") + `<button type="button" data-b="1" style="grid-column:span 3" aria-pressed="${bis}">Al bisogno</button>`; $("qO").querySelectorAll("[data-o]").forEach(b => b.onclick = () => { const o = +b.dataset.o; ore = ore.includes(o) ? ore.filter(x => x !== o) : ore.concat(o).sort((x, z) => x - z); if (ore.length) bis = false; dis(); }); $("qO").querySelector("[data-b]").onclick = () => { bis = !bis; if (bis) ore = []; dis(); }; }; dis();
   const nome = () => MAI($("qN").value).replace(/\s+/g, " ").trim(), prendi_ = x => { $("qN").value = x.nome; $("qV").value = x.via; $("qS").hidden = true; const u = Object.entries(MEM.uso[x.via + "|" + x.nome] || {}).sort((a, b) => b[1] - a[1])[0]; if (u){ ore = (JSON.parse(u[0])[0] || []).slice(); bis = !ore.length; dis(); } };
   $("qN").oninput = () => { doppio = false; $("qE").textContent = ""; const q = nome(), v = q ? noti().filter(x => x.nome.includes(q) && x.nome !== q).sort((a, b) => b.nome.startsWith(q) - a.nome.startsWith(q)).slice(0, 5) : []; $("qS").hidden = !v.length; $("qS").innerHTML = v.map((x, i) => `<button type="button" data-i="${i}"><span>${esc(x.nome)}</span><small>${VIE[x.via]}</small></button>`).join(""); $("qS").querySelectorAll("button").forEach(b => b.onclick = () => prendi_(v[+b.dataset.i])); };
   F.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { F.querySelectorAll("[data-g]").forEach(q => q.setAttribute("aria-pressed", q === b)); $("qB").hidden = b.dataset.g !== "x"; dal = b.dataset.g === "x" ? $("qG").value : piuGG(oggi(), +b.dataset.g); }); $("qG").oninput = () => { dal = $("qG").value; };
   if (pre){ $("qN").value = pre.n; $("qV").value = pre.via; ore = pre.ore.slice(); bis = !ore.length; $("qA").value = pre.al || ""; dis(); }
-  $("qX").onclick = chiudiF; $("qK").onclick = () => { const n = nome(), e = t => { $("qE").textContent = t; }, a = $("qA").value; if (n.length < 3) return e("Scrivi il farmaco."); if (!ore.length && !bis) return e("Tocca gli orari, oppure «Al bisogno»."); if (!dal) return e("Scegli il giorno."); if (a && a < dal) return e("Il giorno finale è prima di quello iniziale.");
+  const st = rendi ? null : legaSett("qW", () => { $("qE").textContent = ""; }), sett = () => st && $("qT").value && st.scelti().length < 7; if (st) $("qT").onchange = () => { $("qSB").hidden = !$("qT").value; $("qE").textContent = ""; };
+  $("qX").onclick = chiudiF; $("qK").onclick = () => { const n = nome(), e = t => { $("qE").textContent = t; }, a = $("qA").value; if (n.length < 3) return e("Scrivi il farmaco."); if (!ore.length && !bis) return e("Tocca gli orari, oppure «Al bisogno»."); if (!dal) return e("Scegli il giorno."); if (a && a < dal) return e("Il giorno finale è prima di quello iniziale."); if (sett() && st.errore(n)) return e(st.errore(n));
     const w = n.split(" ")[0], g = l.find(x => x[2].toUpperCase().split(" ")[0] === w && !x[4] && !x[5] && !foglio.s[p[0] + "|" + x[0]]); if (g && !doppio){ doppio = true; return e(`È già in terapia: ${g[2]}. Se vuoi entrambi, premi di nuovo «${pre ? "Conferma" : "Aggiungi"}».`); }
     if (al && normF(al).includes(nudo(w).slice(0, 6)) && nudo(w).length > 4 && doppio !== "a"){ doppio = "a"; return e(`Attenzione: tra le allergie c'è «${al}». Se sei sicuro, premi di nuovo «${pre ? "Conferma" : "Aggiungi"}».`); }
-    const v = [p[0], $("qV").value, n, ore, dal, a, adesso()]; chiudiF(); if (rendi) return rendi(v); campiF(foglio).a.push(v); dopo(); };
+    const v = [p[0], $("qV").value, n, ore, dal, a, adesso()], q = sett() ? st.scelti() : null, a2 = q && st.altro(); chiudiF(); if (rendi) return rendi(v);
+    // i giorni sono scritti anche nel nome: li mostra pure un telefono o un computer con una versione precedente
+    const riga = (x, s) => { const y = v.slice(); if (s){ y[2] = `${x} (SOLO ${settCorto(s)})`; y[7] = s; } return y; }; campiF(foglio).a.push(riga(n, q)); if (a2) foglio.a.push(riga(a2, altriG(q))); dopo(); };
 }
 // ---- sintesi clinica in un'unica schermata, per parlarne con i colleghi
 function discorso(p){
@@ -16173,7 +16179,7 @@ const pronto = z => { const m = []; if (!String(z.cognome || "").trim() || !Stri
 const schemiMiei = () => ({s: MEM.schemi.filter(x => x.mio), f: Object.entries(MEM.schemi_farmaco).flatMap(([k, l]) => l.filter(x => x.mio).map(x => [k, x])), k: (MEM.pkmiei || []).filter(x => x.mio)});
 const daPassare = () => pazienti.length + daRiportare() + (prova ? 0 : (q => q.s.length + q.f.length + q.k.length)(schemiMiei()));
 function segnaSinc(){ const b = $("sinc"); if (!b) return; b.hidden = !op; const n = op ? daPassare() : 0; $("sincN").textContent = n > 99 ? "99+" : n || ""; $("sincN").hidden = !n; b.setAttribute("aria-label", "Aggiorna con il computer" + (n ? `: ${n} da passare` : "")); }
-const giorniC = (r, so) => ({t: {tutti: "t", alterni: "a", ogni: "o", elenco: "e", pergiorno: "p"}[r.tipo] || "t", d: r.dal || 1, a: r.al || 0, ...(r.tipo === "ogni" ? {n: r.n} : {}), ...(r.tipo === "elenco" ? {l: r.lista} : {}), ...(r.tipo === "pergiorno" ? {s: r.schema} : {}), ...(so ? {so: 1} : {})});
+const giorniC = (r, so) => ({t: {tutti: "t", alterni: "a", ogni: "o", elenco: "e", pergiorno: "p"}[r.tipo] || "t", d: r.dal || 1, a: r.al || 0, ...(r.tipo === "ogni" ? {n: r.n} : {}), ...(r.tipo === "elenco" ? {l: r.lista, ...settC(r)} : {}), ...(r.tipo === "pergiorno" ? {s: r.schema} : {}), ...(so ? {so: 1} : {})});
 function consegnePerPC(tutto){
   if (!foglio) return null; const f = campiF(foglio); if (!tutto && !daRiportare()) return null;
   const o = {t: adesso(), tf: f.t, g: f.g, f: f.f, e: Object.entries(f.e).map(([c, v]) => [v[0], c, v[1]]), d: Object.entries(f.d).map(([k, il]) => { const i = k.lastIndexOf("|"); return [k.slice(0, i), +k.slice(i + 1), il]; }), n: f.n, s: Object.entries(f.s).map(([k, v]) => { const i = k.lastIndexOf("|"); return [k.slice(0, i), k.slice(i + 1), ...v]; }), a: f.a, l: f.l, r: f.r, q: f.ri ? Object.entries(f.q).filter(([c]) => !f.e[c]).map(([c, v]) => [v[0], c, v[1]]) : []};
@@ -16363,6 +16369,26 @@ function rinumera(f, al){
 // quello che si e' mandato al computer: se l'app si chiude prima della ricevuta, al prossimo aggiornamento non si ripassa da capo
 const firmaP = z => { let h = 0; for (const c of JSON.stringify(messaggio(z))) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
 function giaSalvati(ric){ const v = pazienti.filter(z => z.inv && (ric || []).includes(z.inv[0]) && z.inv[1] === firmaP(z)); if (v.length){ v.forEach(impara); pazienti = pazienti.filter(z => !v.includes(z)); segna(); } return v.length; }
+// ---------------------------------------------------------------- farmaci dati solo in alcuni giorni della settimana (stessa regola del computer: settimana.py)
+// regola: {tipo: "elenco", sett: [1..7], 1 = lunedi'}. Il giorno si ricava dalla data di inizio della terapia.
+const GN = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"], G7 = [1, 2, 3, 4, 5, 6, 7];
+const settPul = s => Array.isArray(s) ? [...new Set(s.map(Number))].filter(x => x >= 1 && x <= 7).sort((a, b) => a - b) : [], settDi = r => { const s = settPul((r || {}).sett); return s.length && s.length < 7 ? s : null; }, altriG = s => G7.filter(x => !s.includes(x));
+function trattiG(l){ const o = []; l.forEach(n => { const u = o[o.length - 1]; if (u && n === u[1] + 1) u[1] = n; else o.push([n, n]); }); return o; }
+function settTesto(s){ s = settPul(s); const t = trattiG(s); if (t.length === 1 && s.length > 2) return `dal ${GN[s[0] - 1]} ${s[s.length - 1] === 7 ? "alla" : "al"} ${GN[s[s.length - 1] - 1]}`; const n = s.map(x => GN[x - 1]); return n.length > 1 ? n.slice(0, -1).join(", ") + " e " + n[n.length - 1] : n.join(""); }
+const settCorto = s => trattiG(settPul(s)).map(([a, b]) => { const c = i => GN[i - 1].slice(0, 3).toUpperCase(); return a === b ? c(a) : c(a) + (b - a > 1 ? "-" : " ") + c(b); }).join(" ");
+function settGiorni(r, tot, inizio){ const s = settDi(r), o = []; if (!s || !inizio) return o; const d = new Date(inizio + "T12:00:00"), w = (d.getDay() + 6) % 7, al = r.al > 0 ? Math.min(r.al, tot) : tot; for (let g = Math.max(1, r.dal || 1); g <= al; g++) if (s.includes((w + g - 1) % 7 + 1)) o.push(g); return o; }
+// per il computer: «w» sono i giorni della settimana, «l» gli stessi giorni in numeri, cosi' una versione precedente non li prende per «tutti i giorni»
+const settC = (r, inizio) => settDi(r) ? {w: settDi(r), l: inizio ? trattiG(settGiorni(r, 40, inizio)).map(([a, b]) => a === b ? a : `${a}-${b}`).join(",") : ""} : {};
+// scelta dei giorni con i tasti, e il dosaggio degli altri giorni. k = prefisso dei nomi, cosi' serve alla scheda e alla finestra «Aggiungi un farmaco»
+const SETTIM = k => `<div class="et">Giorni della settimana (tocca per scegliere)</div><div class="chips gsett" id="${k}S" role="group" aria-label="Giorni della settimana">${G7.map(i => `<button type="button" data-gs="${i}" aria-pressed="false" aria-label="${GN[i - 1]}">${GN[i - 1].slice(0, 3)}</button>`).join("")}</div><div class="riga" style="margin-bottom:12px"><button type="button" class="b s" id="${k}LV">Lun-Ven</button><button type="button" class="b s" id="${k}SD">Sab e dom</button></div>
+    <label class="f" id="${k}AB" hidden><span id="${k}AE"></span><input type="text" id="${k}A" class="maiu" maxlength="120" placeholder="es. EUTIROX 100 MCG" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters"><small class="sub">Entra come secondo farmaco, con gli stessi orari. Vuoto: in quei giorni non si dà.</small></label>`;
+function legaSett(k, cambia){
+  let s = []; const dis = () => { $(k + "S").querySelectorAll("[data-gs]").forEach(b => b.setAttribute("aria-pressed", s.includes(+b.dataset.gs))); const a = altriG(s); $(k + "AB").hidden = !s.length || !a.length; $(k + "AE").textContent = `Altro dosaggio ${trattiG(a).length === 1 && a.length > 2 ? "" : "per "}${settTesto(a)} (facoltativo)`; }, fatto = () => { dis(); cambia(); };
+  $(k + "S").querySelectorAll("[data-gs]").forEach(b => b.onclick = () => { const g = +b.dataset.gs; s = s.includes(g) ? s.filter(x => x !== g) : settPul(s.concat(g)); fatto(); }); $(k + "LV").onclick = () => { s = [1, 2, 3, 4, 5]; fatto(); }; $(k + "SD").onclick = () => { s = [6, 7]; fatto(); }; $(k + "A").addEventListener("input", cambia); dis();
+  const altro = () => $(k + "AB").hidden ? "" : MAI($(k + "A").value).replace(/\s+/g, " ").trim();
+  return {scelti: () => s.slice(), metti: l => { s = settPul(l); $(k + "A").value = ""; dis(); }, altro, errore: n => !s.length ? "Scegli almeno un giorno della settimana." : altro() && altro() === n ? "Negli altri giorni hai scritto lo stesso dosaggio: cambialo, oppure scegli «Tutti i giorni»." : ""};
+}
+let gSet = null; const gAtt = () => $("gTipo").value === "settimana";
 
 // ---------------------------------------------------------------- protezioni
 $("casa").onclick = () => vCasa();
