@@ -99,7 +99,7 @@ select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2
 .fatte{background:var(--acc2);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:16px}.fatte.bia{background:#fff;border:1px solid var(--line)}.fatte .riga{justify-content:space-between;padding:8px 0}.fatte .riga+.riga{border-top:1px solid #c3ddd2}.fatte .riga>div{overflow-wrap:anywhere}
 .seg button{min-width:0}
 .cam.tess{aspect-ratio:auto;height:min(56vh,440px)}.cam.tess i{inset:auto;left:4%;width:92%;top:50%;aspect-ratio:1.585;transform:translateY(-50%);border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 600px rgba(10,20,16,.45)}.cam p{position:absolute;left:8px;right:8px;top:14px;margin:0;text-align:center;color:#fff;font-size:16px;text-shadow:0 1px 4px #000;z-index:1}
-.cam.fogl{aspect-ratio:3/4;max-height:66vh;width:100%}.cam.fogl p{top:auto;bottom:12px}.avanz{height:14px;border-radius:8px;background:#dbe5df;overflow:hidden;margin:18px 0 12px}.avanz i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.qf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.qf polygon{fill:rgba(255,214,110,.16);stroke:#ffd66e;stroke-width:3;stroke-linejoin:round;vector-effect:non-scaling-stroke}.qf.pronto polygon{fill:rgba(70,200,150,.28);stroke:#4fe0ad;stroke-width:5}.guid{min-height:2.7em;margin:0 0 12px;font-weight:600;text-align:center}#steso canvas{display:block;width:100%;max-width:420px;margin:14px auto 0;border-radius:10px;border:1px solid var(--line)}.cam.scan{aspect-ratio:3/4;width:min(100%,42vh);margin:0 auto 10px}.cam.fogl{aspect-ratio:3/4;max-height:66vh;width:100%}.cam.fogl p{top:auto;bottom:12px}.avanz{height:14px;border-radius:8px;background:#dbe5df;overflow:hidden;margin:18px 0 12px}.avanz i{display:block;height:100%;background:var(--acc);transition:width .3s}
 .st{display:block;width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;margin:4px 0 8px}.vx{border-top:1px solid var(--line);padding:14px 0;scroll-margin:70px}.vx:first-of-type{border:0;padding-top:0}.du{display:inline-block;background:#fff0c9;color:#6b4700;border-radius:8px;padding:1px 8px;font-weight:600;margin:2px 4px 2px 0}
 .mem{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:17px}.mem b{color:var(--acc)}
 .velo{position:fixed;inset:0;z-index:30;background:var(--acc);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;font-weight:700}
@@ -15143,10 +15143,19 @@ let _tess = null;
 function caricaTess(){ return _tess || (_tess = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "lettura/tesseract.min.js"; s.onload = ok; s.onerror = () => { _tess = null; no(new Error("Il lettore non è ancora stato scaricato: collega il telefono a internet, aspetta un minuto e riprova.")); }; document.head.appendChild(s); })); }
 async function motore(l){
   clearTimeout(OCR.fermo); await caricaTess(); const B = new URL("lettura/", location.href).href, f = FILE_OCR();
-  if (!OCR.w[l]) OCR.w[l] = Tesseract.createWorker(l, 1, {workerPath: B + "worker.min.js", corePath: new URL(f[2], location.href).href, langPath: B, workerBlobURL: false, cacheMethod: "none", errorHandler: () => {}}).catch(() => { delete OCR.w[l]; throw new Error("Il lettore non si è avviato. Controlla la connessione la prima volta, poi riprova."); });
+  if (!OCR.w[l]) OCR.w[l] = Tesseract.createWorker(l.replace("2", ""), 1, {workerPath: B + "worker.min.js", corePath: new URL(f[2], location.href).href, langPath: B, workerBlobURL: false, cacheMethod: "none", errorHandler: () => {}}).catch(() => { delete OCR.w[l]; throw new Error("Il lettore non si è avviato. Controlla la connessione la prima volta, poi riprova."); });
   return OCR.w[l];
 }
 function spegniOCR(dopo = 90000){ clearTimeout(OCR.fermo); OCR.fermo = setTimeout(() => { Object.values(OCR.w).forEach(p => p.then(w => w.terminate()).catch(() => {})); OCR.w = {}; }, dopo); }
+// un foglio intero si divide in una riga bianca a meta' altezza e lo leggono due lettori insieme: meta' del tempo. Se il secondo non parte, legge tutto il primo
+const DUE = () => (navigator.hardwareConcurrency || 2) >= 4 || /iPhone|iPad/.test(navigator.userAgent);      // Safari su iPhone dichiara meno processori di quelli che ha
+async function righeFoglio(tela){
+  const W = tela.width, H = tela.height, a = Math.round(H * .3), n = Math.round(H * .34); if (!DUE() || H < 1400) return righeDa(tela, "ita", 6);
+  const d = tela.getContext("2d", {willReadFrequently: true}).getImageData(0, a, W, n).data; let m = [0, 0], da = -1;
+  for (let y = 0; y <= n; y++){ let s = y === n ? 9 : 0; if (y < n) for (let x = W * .03 | 0; x < W * .97 && s < 3; x += 2) if (d[(y * W + x) * 4] < 130) s++; if (s < 3){ if (da < 0) da = y; } else if (da >= 0){ if (y - da > m[0]) m = [y - da, (y + da) >> 1]; da = -1; } }
+  if (m[0] < 5) return righeDa(tela, "ita", 6); const t = a + m[1];
+  try { await motore("ita2"); const [A, B] = await Promise.all([righeDa(ritaglia(tela, 0, 0, W, t), "ita", 6), righeDa(ritaglia(tela, 0, t, W, H - t), "ita2", 6)]); B.forEach(r => { r.y += t; r.p.forEach(w => { w.y += t; w.y1 += t; }); }); return A.concat(B); } catch (e){ delete OCR.w.ita2; return righeDa(tela, "ita", 6); }
+}
 // righe di testo dall'alto in basso: {t, x, y, w, h, c: sicurezza della parola peggiore, p: parole}
 async function righeDa(tela, l, psm){
   const w = await motore(l); await w.setParameters({tessedit_pageseg_mode: String(psm)}); const {data} = await w.recognize(tela, {}, {text: false, blocks: true}); spegniOCR(); const out = [];
@@ -15602,6 +15611,83 @@ function elencoFinto(){
   const righe = ["Patologie in atto:", "- Ipertensione arteriosa", "- Fibrillazione atriale permanente", "- Diabete mellito tipo 2", "", "Terapia domiciliare:", "- Bisoprololo 2,5 mg 1 cp ore 8", "- Eliquis 5 mg 1 cp x 2/die", "- Metformina 1000 mg 1 cp a pranzo e 1 cp a cena", "- Pantoprazolo 20 mg 1 cp al mattino", "", "Allergie: penicillina"], c = telaDi(1500, 1100), g = c.getContext("2d", {willReadFrequently: true}); g.fillStyle = "#fbfbf8"; g.fillRect(0, 0, 1500, 1100); g.fillStyle = "#1c1c1c"; g.font = "38px Arial, sans-serif"; righe.forEach((t, i) => g.fillText(t, 90, 110 + i * 78));
   letto = {...interpretaElenco(righe.map((t, i) => ({t, x: 90, y: 76 + i * 78, w: Math.max(200, g.measureText(t).width), h: 44, c: 95, p: []})).filter(x => x.t)), tela: c}; vFarmaci();
 }
+// ---------------------------------------------------------------- foglio inquadrato: bordi, controlli e scatto automatico
+// Guarda un fotogramma piccolo alla volta, solo in memoria. Quando i quattro bordi sono fermi e le lettere nitide, scatta e raddrizza il foglio.
+// M: luminosita' (il piu' scuro dei tre colori: la carta bianca si stacca anche dal legno chiaro). Restituisce i quattro angoli da 0 a 1, o null
+function trovaFoglio(M, w, h){
+  const n = w * h; let a = new Uint8Array(n), b = new Uint8Array(n);
+  const passa = (s, d, dx, max) => { const R = 3, P = dx ? 1 : w, lim = dx ? w : h; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const p = dx ? x : y, k = y * w + x; let m = s[k]; for (let j = Math.max(-R, -p); j <= R && p + j < lim; j++){ const v = s[k + j * P]; if (max ? v > m : v < m) m = v; } d[k] = m; } };
+  passa(M, a, 1, true); passa(a, b, 0, true); passa(b, a, 1, false); passa(a, b, 0, false);                 // le scritte spariscono, resta la carta
+  const C = new Float32Array(n); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++){ const k = y * w + x; C[k] = (b[k] * 2 + b[k - 1] + b[k + 1] + b[k - w] + b[k + w]) / 6; }
+  // per ogni lato: punti in cui, entrando nel foglio, da scuro diventa chiaro
+  const lato = (vert, verso) => {
+    const L = vert ? h : w, T = vert ? w : h, P = vert ? 1 : w, Q = vert ? w : 1, E = new Uint8Array(n), pt = [];
+    for (let i = 2; i < L - 2; i++){ let g1 = 0, g2 = 0; for (let t = 3; t < T - 3; t++){ const k = i * Q + t * P, g = (C[k + 2 * P] - C[k - 2 * P]) * verso; if (g1 >= 8 && g1 > g2 && g1 >= g){ pt.push([t - 1, i, .4 + .6 * Math.min(1, g1 / 25)]); for (let j = -2; j <= 2; j++) E[k - P + j * P] = 1; } g2 = g1; g1 = g; } }
+    const SL = 41, off = Math.ceil(T * .2), B = Math.ceil((T + 2 * off) / 2) + 2, H = new Float32Array(SL * B);
+    for (const [t, i, v] of pt) for (let s = 0; s < SL; s++){ const q = (t - (s - 20) * .02 * (i - L / 2) + off) / 2; if (q >= 1 && q < B - 1) H[s * B + (q | 0)] += v; }
+    const top = []; for (let r = 0; r < 6; r++){ let m = 0, mi = -1; for (let s = 0; s < SL; s++) for (let q = 1; q < B - 1; q++){ const v = H[s * B + q] + .5 * (H[s * B + q - 1] + H[s * B + q + 1]); if (v > m){ m = v; mi = s * B + q; } } if (m < L * .18) break; const s = mi / B | 0, q = mi % B; top.push({m: (s - 20) * .02, a: q * 2 + 1 - off}); for (let u = Math.max(0, s - 4); u <= Math.min(SL - 1, s + 4); u++) for (let z = Math.max(0, q - 3); z <= Math.min(B - 1, q + 3); z++) H[u * B + z] = 0; }
+    return {E, top};
+  };
+  const S = lato(true, 1), D = lato(true, -1), A = lato(false, 1), G = lato(false, -1);
+  const inc = (v, o) => { const y = (o.a + o.m * (v.a - v.m * h / 2 - w / 2)) / (1 - o.m * v.m); return [v.a + v.m * (y - h / 2), y]; };
+  const regge = (E, p, q) => { let s = 0; for (let i = 1; i < 40; i++){ const x = Math.round(p[0] + (q[0] - p[0]) * i / 40), y = Math.round(p[1] + (q[1] - p[1]) * i / 40); if (x >= 0 && y >= 0 && x < w && y < h && E[y * w + x]) s++; } return s / 39; };
+  const dentro = p => p[0] > w * .004 && p[0] < w * .996 && p[1] > h * .004 && p[1] < h * .996, lung = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]); let m = null;
+  for (const s of S.top) for (const d of D.top){ if (d.a - s.a < w * .3) continue; for (const u of A.top) for (const g of G.top){ if (g.a - u.a < h * .2) continue;
+    const q = [inc(s, u), inc(d, u), inc(d, g), inc(s, g)]; if (!q.every(dentro)) continue; const l = [lung(q[0], q[1]), lung(q[1], q[2]), lung(q[2], q[3]), lung(q[3], q[0])]; if (Math.min(l[0], l[2]) < .65 * Math.max(l[0], l[2]) || Math.min(l[1], l[3]) < .65 * Math.max(l[1], l[3])) continue;
+    const r = (l[1] + l[3]) / (l[0] + l[2]); if (r < .45 || r > 2.1) continue; const e = [regge(A.E, q[0], q[1]), regge(D.E, q[1], q[2]), regge(G.E, q[2], q[3]), regge(S.E, q[3], q[0])], min = Math.min(...e), med = (e[0] + e[1] + e[2] + e[3]) / 4; if (min < .5 || med < .72) continue;
+    const area = (l[0] + l[2]) * (l[1] + l[3]) / 4 / n, p = min + med + .6 * area; if (!m || p > m.p) m = {p, q, area, med}; } }
+  return m && {q: m.q.map(p => [p[0] / w, p[1] / h]), area: m.area, med: m.med};
+}
+// la parte di fotogramma che si vede sullo schermo
+function visibile(v){ const box = v.getBoundingClientRect(), W = v.videoWidth, H = v.videoHeight, k = Math.max(box.width / W, box.height / H), w = Math.min(W, box.width / k), h = Math.min(H, box.height / k); return [(W - w) / 2, (H - h) / 2, w, h]; }
+const puntoQ = (q, u, v) => [0, 1].map(i => (q[0][i] * (1 - u) + q[1][i] * u) * (1 - v) + (q[3][i] * (1 - u) + q[2][i] * u) * v);
+// dodici tasselli presi dentro il foglio, alla grandezza con cui poi si legge: quante lettere ci sono e quanto sono nitide
+function lettereNitide(c, q){
+  const W = c.width, H = c.height, lw = Math.hypot((q[1][0] - q[0][0]) * W, (q[1][1] - q[0][1]) * H), s = 1800 / lw, tw = 300, th = 130, t = lettereNitide.t || (lettereNitide.t = telaDi(tw * 3, th * 4)), g = t.getContext("2d", {willReadFrequently: true}); g.imageSmoothingQuality = "high"; let i = 0;
+  for (const v of [.2, .38, .56, .74]) for (const u of [.16, .45, .72]){ const p = puntoQ(q, u, v); g.drawImage(c, p[0] * W - tw / s / 2, p[1] * H - th / s / 2, tw / s, th / s, (i % 3) * tw, (i / 3 | 0) * th, tw, th); i++; }
+  const d = g.getImageData(0, 0, t.width, t.height).data, N = [];
+  for (let k = 0; k < 12; k++){ const x0 = (k % 3) * tw, y0 = (k / 3 | 0) * th, l = new Uint32Array(256), e = new Uint32Array(256); let m = 0; for (let y = 2; y < th - 2; y += 2) for (let x = 3; x < tw - 3; x++){ const z = ((y0 + y) * t.width + x0 + x) * 4 + 1; l[d[z]]++; e[Math.abs(d[z + 8] - d[z - 8])]++; m++; }
+    const pc = (a, f) => { let r = 0; for (let j = 0; j < 256; j++){ r += a[j]; if (r >= m * f) return j; } return 255; }, chiaro = pc(l, .9), con = chiaro - pc(l, .01); if (con < 45 || chiaro < 70) continue; N.push(100 * pc(e, .985) / con); }
+  return {tasselli: N.length, netta: Math.round(medianaDi(N))};
+}
+// riflesso: macchia bianca piena con carta piu' scura tutt'intorno (una luce che cresce piano da un lato non lo e')
+function riflesso(M, w, h, q){
+  const N = 30, L = new Uint8Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){ const p = puntoQ(q, (i + 1) / (N + 1), (j + 1) / (N + 1)), x = p[0] * w | 0, y = p[1] * h | 0, v = []; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) v.push(M[Math.min(h - 1, Math.max(0, y + b)) * w + Math.min(w - 1, Math.max(0, x + a))]); v.sort((a, b) => b - a); L[j * N + i] = (v[2] + v[4] + v[6] + v[8]) / 4; }
+  const o = Array.from(L).sort((a, b) => a - b), S = o[N * N - 5] - 5; if (S < 232 || o[N * N * .6 | 0] > S - 12) return false; let n = 0;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (L[j * N + i] >= S && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => { for (let d = 1; d < 11; d++){ const x = i + a * d, y = j + b * d; if (x < 0 || y < 0 || x >= N || y >= N) return false; if (L[y * N + x] < S - 6) return true; } return false; })) n++;
+  return n > 8;
+}
+// il foglio visto di sbieco torna un rettangolo; lato corto 1800 punti, misura A4 quando le somiglia
+function stendi(c, q, LA = 1800){
+  const W = c.width, H = c.height, P = q.map(p => [p[0] * W, p[1] * H]), lg = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]), lw = (lg(0, 1) + lg(2, 3)) / 2, lh = (lg(1, 2) + lg(3, 0)) / 2; let r = lh / lw; if (Math.abs(r / 1.4142 - 1) < .1) r = 1.4142; else if (Math.abs(r * 1.4142 - 1) < .1) r = 1 / 1.4142;
+  const w = Math.round(r >= 1 ? LA : LA / r), h = Math.round(w * r), [a, b, d, e] = P;
+  const x3 = a[0] - b[0] + d[0] - e[0], y3 = a[1] - b[1] + d[1] - e[1], x1 = b[0] - d[0], x2 = e[0] - d[0], y1 = b[1] - d[1], y2 = e[1] - d[1], D = x1 * y2 - x2 * y1, g = (x3 * y2 - x2 * y3) / D, k = (x1 * y3 - x3 * y1) / D;
+  const A = b[0] - a[0] + g * b[0], B = e[0] - a[0] + k * e[0], E = b[1] - a[1] + g * b[1], F = e[1] - a[1] + k * e[1], s = c.getContext("2d", {willReadFrequently: true}).getImageData(0, 0, W, H).data, t = telaDi(w, h), gt = t.getContext("2d", {willReadFrequently: true}), im = gt.createImageData(w, h), o = im.data, m = .003;
+  for (let y = 0, i = 0; y < h; y++){ const v = m + (1 - 2 * m) * (y + .5) / h; for (let x = 0; x < w; x++, i += 4){ const u = m + (1 - 2 * m) * (x + .5) / w, z = g * u + k * v + 1, X = Math.max(0, Math.min(W - 1.01, (A * u + B * v + a[0]) / z)), Y = Math.max(0, Math.min(H - 1.01, (E * u + F * v + a[1]) / z)), ix = X | 0, iy = Y | 0, fx = X - ix, fy = Y - iy, j = (iy * W + ix) * 4, j1 = j + W * 4;
+    for (let n = 0; n < 3; n++) o[i + n] = (s[j + n] * (1 - fx) + s[j + 4 + n] * fx) * (1 - fy) + (s[j1 + n] * (1 - fx) + s[j1 + 4 + n] * fx) * fy; o[i + 3] = 255; } }
+  gt.putImageData(im, 0, 0); return t;
+}
+const CORNICE = `<svg class="qf" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon id="qf" points=""/></svg>`;
+// guarda finche' il foglio e' pronto, poi chiama scatta(tela, angoli). Il tasto «Scatta» resta sempre disponibile
+async function inquadra(r, scatta){
+  const v = $("vid"), pc = telaDi(270, 360), g = pc.getContext("2d", {willReadFrequently: true}), da = Date.now(); let prima = null, fermo = 0, visto = 0, buono = null, detto = "", dal = 0;
+  const di = (t, ok) => { if (t !== detto && Date.now() - dal > 350){ detto = t; dal = Date.now(); $("camS").textContent = t; } const p = $("qf"); if (p) p.parentNode.classList.toggle("pronto", !!ok); };
+  while (r.vivo){
+    if (v.readyState < 2 || !v.videoWidth || document.hidden){ await new Promise(q => setTimeout(q, 120)); continue; } ultimo = Date.now();
+    const [x, y, w, h] = visibile(v), pw = 270, ph = Math.round(270 * h / w); if (pc.height !== ph) pc.height = ph; g.imageSmoothingQuality = "medium"; let c = null; if (fermo >= 2){ c = ritaglia(v, x, y, w, h); g.drawImage(c, 0, 0, pw, ph); } else g.drawImage(v, x, y, w, h, 0, 0, pw, ph);
+    const d = g.getImageData(0, 0, pw, ph).data, M_ = new Uint8Array(pw * ph); for (let i = 0, k = 0; k < M_.length; k++, i += 4) M_[k] = Math.min(d[i], d[i + 1], d[i + 2]); const f = trovaFoglio(M_, pw, ph), q = f && f.q;
+    if (q){ const mosso = prima ? Math.max(...q.map((p, i) => Math.hypot(p[0] - prima[i][0], (p[1] - prima[i][1]) * ph / pw))) : 1; fermo = mosso < .014 ? fermo + 1 : 0; if (!fermo) buono = null; prima = q; visto = Date.now(); r.q = q; r.qt = visto; $("qf").setAttribute("points", q.map(p => `${(p[0] * 100).toFixed(1)},${(p[1] * 100).toFixed(1)}`).join(" ")); }
+    else if (Date.now() - visto > 300){ prima = null; fermo = 0; buono = null; r.q = null; $("qf").setAttribute("points", ""); }
+    if (!q) di(Date.now() - Math.max(da, visto) > 6000 ? "Non distinguo i bordi: appoggia il foglio su un piano più scuro, oppure tocca «Scatta adesso»." : visto && Date.now() - visto < 300 ? detto : "Inquadra tutto il foglio, con i quattro bordi in vista.");
+    else if (f.area < .36) di("Avvicina il telefono al foglio."); else if (riflesso(M_, pw, ph, q)){ buono = null; di("C'è un riflesso sul foglio: inclina un po' il telefono."); } else if (!c) di("Foglio trovato: tieni fermo il telefono.");
+    else { const n = lettereNitide(c, q);
+      if (n.tasselli < 2){ buono = null; di("Su questo foglio non vedo scritte: giralo o avvicinati."); } else if (n.netta < SOGLIA_L){ buono = null; di("Le lettere non sono ancora nitide: tieni fermo, un po' più lontano."); }
+      else { buono = buono ? {...(n.netta > buono.n ? {c, q, n: n.netta} : buono), da: buono.da, volte: buono.volte + 1} : {c, q, n: n.netta, da: Date.now(), volte: 1}; di("Leggibile: scatto…", true);
+        if (buono.volte >= 3 && Date.now() - buono.da >= (buono.n >= 82 ? 250 : 1100)){ r.fatto = true; if (navigator.vibrate) navigator.vibrate(60); return scatta(buono.c, buono.q); } } }
+    await new Promise(z => setTimeout(z, 40));
+  }
+}
+const SOGLIA_L = 70;
 // ---------------------------------------------------------------- farmaci di casa: scansione delle scatole (bollino o Data Matrix)
 let lettoreS = null; const FILE_COD = () => ["codici.js", "zxing.js", "zxing.wasm", "farmaci.txt"].map(x => "lettura/" + x);
 function chiediCodice(img){
@@ -15704,20 +15790,23 @@ function vGrafico(p){ finestra(`<h2>Andamento degli esami</h2><p class="sub">${n
 // ---- foto: scatto comune a esami e referti
 const FOTO_G = {e: ["Acquisisci esami", "La tabella dei risultati, con il nome del paziente"], r: ["Acquisisci referto", "Tutto il referto, con il nome del paziente"]};
 async function vScatto(o){
-  const r = {vivo: true, flusso: null, rifai: () => vScatto(o)}, [tit, guida] = FOTO_G[o.tipo];
-  vista(`${BANNER()}<h1>${tit}</h1><p class="sub">${o.p ? nomeP(o.p) : "Il paziente lo riconosco dal nome scritto sul foglio."}${o.k ? `<br>Cerco: ${esc(o.k.map(k => CATE.find(c => c.k === k).s).join(", "))}` : ""}</p><div class="cam fogl"><video id="vid" playsinline muted autoplay></video><p>${guida}</p></div><p id="camS" role="status" style="margin-bottom:12px">Apro la telecamera…</p><div class="msg" id="camE" role="alert"></div><button class="b p" id="scatta" disabled>Scatta</button><button class="b" id="fNo">Torna alle consegne</button>${prova ? `<button class="b" id="fFin">Usa un foglio di esempio</button>` : ""}${NIENTE_FOTO}`);
+  const r = {vivo: true, flusso: null, rifai: () => vScatto(o)}, [tit] = FOTO_G[o.tipo];
+  vista(`${BANNER()}<h1>${tit}</h1><p class="sub">${o.p ? nomeP(o.p) : "Il paziente lo riconosco dal nome scritto sul foglio."}${o.k ? `<br>Cerco: ${esc(o.k.map(k => CATE.find(c => c.k === k).s).join(", "))}` : ""}</p><div class="cam scan"><video id="vid" playsinline muted autoplay></video>${CORNICE}</div><p id="camS" role="status" class="guid">Apro la telecamera…</p><div class="msg" id="camE" role="alert"></div><button class="b p" id="scatta" disabled>Scatta adesso</button><button class="b" id="fNo">Torna alle consegne</button>${prova ? `<button class="b" id="fFin">Usa un foglio di esempio</button>` : ""}<div class="info">Scatta da solo quando il foglio è fermo e leggibile. La foto serve solo a leggere i dati: <b>non viene salvata né inviata</b>.</div>`);
+  if (o.perche){ $("camE").textContent = o.perche; }
   cam = r; $("fNo").onclick = () => vFoglio(o.y); if ($("fFin")) $("fFin").onclick = () => { fermaCam(); fogliFinti(o); };
   try { if (!await accendi(r, 3840, 2160)) return; } catch (e){ if (r.vivo){ $("camS").textContent = ""; $("camE").textContent = erroreCam(e); } return; }
-  $("camS").textContent = "Riempi l'immagine con il foglio, poi tocca «Scatta»."; $("scatta").disabled = false; motore("ita").catch(() => {});
-  $("scatta").onclick = async () => { const v = $("vid"); if (!v.videoWidth) return; const box = v.getBoundingClientRect(), W = v.videoWidth, H = v.videoHeight, k = Math.max(box.width / W, box.height / H), w = Math.min(W, box.width / k), h = Math.min(H, box.height / k), c = ritaglia(v, (W - w) / 2, (H - h) / 2, w, h); fermaCam(); leggiScatto(c, o); };
+  $("scatta").disabled = false; motore("ita").then(() => DUE() && motore("ita2")).catch(() => {}); if (o.perche) setTimeout(() => { if (r.vivo && $("camE")) $("camE").textContent = ""; }, 5000);
+  const fine = (c, q, auto) => { if (!r.vivo) return; fermaCam(); leggiScatto(c, {...o, q, auto, perche: ""}); };
+  $("scatta").onclick = () => { const v = $("vid"); if (v.videoWidth) fine(ritaglia(v, ...visibile(v)), r.q && Date.now() - r.qt < 250 ? r.q : null, false); };
+  inquadra(r, (c, q) => fine(c, q, true)).catch(() => { if (r.vivo && $("camS")) $("camS").textContent = "Riempi l'immagine con il foglio, poi tocca «Scatta adesso»."; });
 }
 async function leggiScatto(c, o){
-  vista(`${BANNER()}<h1>Leggo il foglio…</h1><div class="avanz"><i id="av" style="width:8%"></i></div><p class="sub">Qualche secondo. Resta su questa schermata.</p><div class="msg" id="camE" role="alert"></div><div id="camB"></div>`); const io = {}, vivo = () => vScatto.io === io && !!$("av"), avanza = q => { ultimo = Date.now(); if ($("av")) $("av").style.width = Math.round(q * 100) + "%"; }; vScatto.io = io;
-  const rif = t => { if (!$("av")) return; $("camE").textContent = t; $("camB").innerHTML = `<button class="b p" id="rif">Rifai la foto</button>${o.tipo === "e" && o.p ? `<button class="b" id="man">Scrivo i valori a mano</button>` : ""}<button class="b" id="tor">Torna alle consegne</button>`; $("rif").onclick = () => vScatto(o); if ($("man")) $("man").onclick = () => { vFoglio(o.y); finestraEs(o.p, o.cid, o.y); }; $("tor").onclick = () => vFoglio(o.y); };
+  vista(`${BANNER()}<h1>Leggo il foglio…</h1><div class="avanz"><i id="av" style="width:8%"></i></div><p class="sub">Qualche secondo. Resta su questa schermata.</p><div class="msg" id="camE" role="alert"></div><div id="camB"></div><div id="steso"></div>`); const io = {}, vivo = () => vScatto.io === io && !!$("av"), avanza = q => { ultimo = Date.now(); if ($("av")) $("av").style.width = Math.round(q * 100) + "%"; }; vScatto.io = io;
+  const rif = (t, dinuovo) => { if (!$("av")) return; if (dinuovo && o.auto && (o.giro || 0) < 2) return vScatto({...o, q: null, giro: (o.giro || 0) + 1, perche: t}); $("camE").textContent = t; $("camB").innerHTML = `<button class="b p" id="rif">Rifai la foto</button>${o.tipo === "e" && o.p ? `<button class="b" id="man">Scrivo i valori a mano</button>` : ""}<button class="b" id="tor">Torna alle consegne</button>`; $("rif").onclick = () => vScatto({...o, q: null, giro: 0}); if ($("man")) $("man").onclick = () => { vFoglio(o.y); finestraEs(o.p, o.cid, o.y); }; $("tor").onclick = () => vFoglio(o.y); };
   try {
-    const s = Math.min(2.2, Math.max(.5, 2100 / Math.min(c.width, c.height))), tela = pareggia(raddrizza(ritaglia(c, 0, 0, c.width, c.height, s)), [80, 80]); await new Promise(q => setTimeout(q)); avanza(.2);
-    const righe = await righeDa(tela, "ita", 6), sic = righe.flatMap(r => r.p.filter(p => p.t.length > 3).map(p => p.c)); if (!vivo()) return; avanza(.6);
-    if (nitidezzaRighe(tela, righe) < NETTA) return rif("La foto è mossa o sfocata: un numero si può leggere sbagliato. Rifalla tenendo fermo il telefono."); if (sic.length < 4 || medianaDi(sic) < 80) return rif("Non riesco a leggere bene il foglio. Rifai la foto più da vicino, senza ombre né riflessi.");
+    await new Promise(q => setTimeout(q, 20)); const s = Math.min(2.2, Math.max(.5, 2100 / Math.min(c.width, c.height))), dritto = o.q ? stendi(c, o.q) : raddrizza(ritaglia(c, 0, 0, c.width, c.height, s)); if (o.q && $("steso")){ const m = ritaglia(dritto, 0, 0, dritto.width, dritto.height, 640 / dritto.width); m.setAttribute("role", "img"); m.setAttribute("aria-label", "Il foglio ritagliato e raddrizzato"); $("steso").append(m); } const tela = pareggia(dritto, [80, 80]); await new Promise(q => setTimeout(q, 20)); avanza(.2);
+    const righe = await (o.q ? righeFoglio(tela) : righeDa(tela, "ita", 6)), sic = righe.flatMap(r => r.p.filter(p => p.t.length > 3).map(p => p.c)); if (!vivo()) return; avanza(.6);
+    if (nitidezzaRighe(tela, righe) < NETTA) return rif("La foto è mossa o sfocata: un numero si può leggere sbagliato. Rifalla tenendo fermo il telefono.", true); if (sic.length < 4 || medianaDi(sic) < 80) return rif("Non riesco a leggere bene il foglio. Rifai la foto più da vicino, senza ombre né riflessi.", true);
     if (o.tipo === "e"){ const es = await leggiEsami(righe, tela, o.k, q => avanza(.6 + q * .38)); if (!vivo()) return; if (!es.V.length) return rif(o.k ? "Su questo foglio non ho trovato i valori che cerchi." : "Non ho trovato valori che conosco su questo foglio."); letto = {tela}; vValori(assegna({...o, es, righe})); }
     else if (!o.comunque && senzaUrine(righe).reduce((n, r) => n + (CATE.some(c => (dividi(c.k, r) || {}).intervallo) ? 1 : 0), 0) > 2){ rif("Questo è un foglio di esami di laboratorio, non un referto."); $("camB").insertAdjacentHTML("afterbegin", `<button class="b p" id="cE">Leggilo come esami</button>`); $("cE").onclick = () => leggiScatto(c, {...o, tipo: "e", k: null}); }
     else vReferto(assegna({...o, t: righe.map(r => r.t).join("\n"), righe}));
@@ -15768,16 +15857,18 @@ function senzaUrine(righe){ let u = false; return righe.filter(r => { if (/\buri
 // parole della riga con la loro posizione; un numero isolato, anche con l'asterisco o H/L accanto
 const paroleR = r => r.p && r.p.length ? r.p : r.t.split(/\s+/).filter(Boolean).map(t => ({t, c: 99})), NUM_E = /^[*<>]?(\d{1,5}(?:[.,]\d{1,3})?)[*HL+\-"'”“’°:;^]*$/, eN = w => NUM_E.test(w.t), TRATTO = /^[-–—~=_]+$/;
 // separa risultato, unita' e intervallo di riferimento: il numero dell'intervallo non deve mai passare per risultato
+// «x10^3» letto «x10%3»: non e' una percentuale
+const senzaPot = t => t.replace(/x\s*[1il|][0o]%/gi, "x10^");
 function dividi(k, r){
-  const rx = LEGGE[k], P = paroleR(r), t = P.map(w => w.t).join(" "), m = rx[0].exec(t); if (!m || (rx[1] && rx[1].test(t)) || (k === "pct" && NON_PCT(t)) || (COAG.includes(k) && !coagOk(k, t))) return null;
+  const rx = LEGGE[k], P = paroleR(r).map(w => /x\s*[1il|][0o]%/i.test(w.t) ? {...w, t: senzaPot(w.t)} : w), t = P.map(w => w.t).join(" "), m = rx[0].exec(t); if (!m || (rx[1] && rx[1].test(t)) || (k === "pct" && NON_PCT(t)) || (COAG.includes(k) && !coagOk(k, t))) return null;
   let q = 0, n = 0; const fine = m.index + m[0].length; while (n < P.length && q < fine){ q += P[n].t.length + 1; n++; } while (n < P.length && /^\([^)]*\)?$|^\w*\)$/.test(P[n].t) && !eN(P[n])) n++;
   const D = P.slice(n); let g = D.findIndex((w, i) => /^[\[(]?\d+(?:[.,]\d+)?\s*[-–—]\s*\d+(?:[.,]\d+)?[\])]?$/.test(w.t) || (/^[<>≤≥]/.test(w.t) && i > 0) || (eN(w) && D[i + 1] && ((TRATTO.test(D[i + 1].t) && D[i + 2]) || /^[-–—]\d/.test(D[i + 1].t))) || /\d[-–—]$/.test(w.t));
   // trattino non letto: due numeri attaccati in fondo alla riga sono comunque l'intervallo
   if (g < 0){ const v = D.map((w, i) => eN(w) ? i : -1).filter(i => i >= 0); if (v.length > 1 && v[v.length - 1] === v[v.length - 2] + 1) g = v[v.length - 2]; }
-  const prima = g < 0 ? D : D.slice(0, g), i = prima.findIndex(eN); return {num: i < 0 ? null : prima[i], dopo: prima.slice(i + 1).map(w => w.t).join(" "), intervallo: g >= 0, fino: g < 0 ? null : (l => l.length ? +l[l.length - 1].replace(",", ".") : null)(D.slice(g, g + 4).map(w => w.t).join(" ").match(/\d+(?:[.,]\d+)?/g) || []), decimali: g >= 0 && /\d[.,]\d/.test(D.slice(g).map(w => w.t).join(" "))};
+  const prima = g < 0 ? D : D.slice(0, g), i = prima.findIndex(eN); return {num: i < 0 ? null : prima[i], dopo: prima.slice(i + 1).map(w => w.t).join(" "), intervallo: g >= 0, fino: g < 0 ? null : (l => l.length && !/^0\d/.test(l[l.length - 1]) ? +l[l.length - 1].replace(",", ".") : null)(D.slice(g, g + 4).map(w => w.t).join(" ").match(/\d+(?:[.,]\d+)?/g) || []), decimali: g >= 0 && /\d[.,]\d/.test(D.slice(g).map(w => w.t).join(" "))};
 }
 // PCR: mg/L o mg/dL cambia di dieci volte. Conta l'unita' letta, e l'intervallo del foglio deve essere d'accordo
-function unitaPcr(dopo, fino){ const d = /m\s*g\W{0,2}d/i.test(dopo), l = !d && /m\s*g\W{0,2}[l1I|]/i.test(dopo), rd = fino !== null && fino !== undefined && fino <= 1, rl = fino >= 2; return (d && !rl) || (rd && !l) ? "d" : (l && !rd) || (rl && !d) ? "l" : ""; }
+function unitaPcr(dopo, fino){ const d = /m\s*g\W{0,2}d/i.test(dopo), l = !d && /m\s*g\W{0,2}[l1I|]/i.test(dopo), rd = fino !== null && fino !== undefined && fino <= 1, rl = fino >= 2 && (l || fino <= 20); return (d && !rl) || (rd && !l) ? "d" : (l && !rd) || (rl && !d) ? "l" : ""; }
 function converti(k, s, dopo, c, decimali, fino){
   if (/^0\d/.test(s)) return null; const up = k === "pcr" ? unitaPcr(dopo, fino) : ""; if (k === "pcr" && !up) return null;
   const mila = c.mila && /^\d{1,3}[.,]\d{3}$/.test(s); if (k === "neu" && !/10|x|uL|mm/i.test(dopo)) return null; let x = mila ? +s.replace(/[.,]/, "") : +s.replace(",", "."), conv = "";
@@ -15799,12 +15890,14 @@ async function leggiEsami(righe, tela, solo, avanza = () => {}){
   const V = [], cerca = CATE.filter(c => !solo || solo.includes(c.k)), T = [];
   for (const r of senzaUrine(righe)) for (const c of CATE){ const d = dividi(c.k, r); if (d) T.push({k: c.k, c, r, d}); }
   // colonna dei risultati (molti laboratori allineano a destra: vale il bordo piu' regolare): dov'e' il primo numero nelle righe complete di intervallo, oppure sotto la parola «risultato»
-  const X = T.filter(q => q.d.num && q.d.intervallo && q.d.num.x !== undefined).map(q => q.d.num.x), testa = righe.flatMap(r => r.p || []).find(w => /^(risultat|esito|valore$)/i.test(w.t)), col = X.length > 2 ? medianaDi(X) : testa ? testa.x : null;
-  const X1 = T.filter(q => q.d.num && q.d.intervallo && q.d.num.x1 !== undefined).map(q => q.d.num.x1), sparsi = (l, m) => medianaDi(l.map(x => Math.abs(x - m))), colD = X1.length > 2 && sparsi(X1, medianaDi(X1)) < sparsi(X, col) * .8 ? medianaDi(X1) : null;
+  // con meno di tre esami conosciuti la colonna si ricava da tutte le altre righe del foglio che hanno un numero e poi un intervallo
+  const N0 = T.filter(q => q.d.num && q.d.intervallo && q.d.num.x !== undefined).map(q => q.d.num), N1 = N0.length > 2 ? N0 : righe.map(r => { const P = r.p || [], i = P.findIndex((w, j) => j && eN(w) && w.x - P[j - 1].x1 > (r.h || 30) * 1.2); return i > 0 && /^\D{3}/.test(r.t) && /\d\s*[-–—]\s*\d/.test(P.slice(i + 1).map(w => w.t).join(" ")) ? P[i] : null; }).filter(Boolean), NC = N1.length > 2 ? N1 : N0;
+  const X = NC.map(w => w.x), testa = righe.flatMap(r => r.p || []).find(w => /^(risultat|esito|valore$)/i.test(w.t)), col = X.length > 2 ? medianaDi(X) : testa ? testa.x : null;
+  const X1 = NC.filter(w => w.x1 !== undefined).map(w => w.x1), sparsi = (l, m) => medianaDi(l.map(x => Math.abs(x - m))), colD = X1.length > 2 && sparsi(X1, medianaDi(X1)) < sparsi(X, col) * .8 ? medianaDi(X1) : null;
   for (const q of T){
     if (!cerca.includes(q.c)) continue; const {num, dopo} = q.d; let v = {no: "?"}; const h = q.r.h || 30;
     if (num && num.c >= 55 && (col === null || num.x === undefined || (num.x > col - h * 5 && num.x < col + h * 4))) v = converti(q.k, NUM_E.exec(num.t)[1], dopo, q.c, q.d.decimali, q.d.fino) || v;
-    const i = V.findIndex(z => z.k === q.k); if (i >= 0){ if (V[i].x !== undefined || v.x === undefined) continue; V.splice(i, 1); } if (q.k === "neu" && v.x === undefined && /%/.test(q.r.t)) continue; V.push({k: q.k, c: q.c, r: q.r, num, dopo, dec: q.d.decimali, fino: q.d.fino, ...v});
+    const i = V.findIndex(z => z.k === q.k); if (i >= 0){ if (V[i].x !== undefined || v.x === undefined) continue; V.splice(i, 1); } if (q.k === "neu" && v.x === undefined && /%/.test(senzaPot(q.r.t))) continue; V.push({k: q.k, c: q.c, r: q.r, num, dopo, dec: q.d.decimali, fino: q.d.fino, ...v});
   }
   // ogni numero si rilegge da solo, ritagliato dalla sua casella: se le due letture non coincidono resta da scrivere
   // il numero si rilegge da solo, ritagliato: deve tornare uguale. Se nella riga non si leggeva, servono tre riletture identiche
@@ -15812,12 +15905,12 @@ async function leggiEsami(righe, tela, solo, avanza = () => {}){
   if (tela) for (let i = 0; i < V.length; i++){
     const v = V[i], certo = v.x !== undefined, hw = medianaDi(v.r.p.filter(q => /[A-Za-z0-9]{2}/.test(q.t) && q.y1).map(q => q.y1 - q.y)) || v.r.h, h0 = Math.max(16, Math.min(v.r.h, hw)), h = certo && v.num && v.num.y1 ? Math.max(14, Math.min(h0, v.num.y1 - v.num.y)) : h0, dx = colD !== null ? q => Math.abs(q.x1 - colD) : q => Math.abs(q.x - col);
     const w = v.num && v.num.x !== undefined && certo ? v.num : col === null ? null : (v.r.p || []).filter(q => dx(q) < h * 4 && /\d/.test(q.t)).sort((a, b) => dx(a) - dx(b))[0] || (colD !== null ? {x: colD - h * 4, x1: colD} : {x: col - h * .6, x1: col + h * 3.5});
-    const x0 = w ? (colD !== null && !certo ? Math.min(w.x, colD - h * 3) : w.x) - h * .6 : null, x1 = w ? Math.max(w.x1, certo || colD !== null ? 0 : w.x + h * 2) + h * .35 : 0, L = certo ? [v.s.replace(".", ",")] : [];
+    const x0 = w ? (colD !== null && !certo ? Math.min(w.x, colD - h * 3) : w.x) - h * .6 : null, x1 = w ? Math.max(w.x1, certo || colD !== null ? 0 : w.x + h * 2) + h * .35 : 0, L = certo ? [v.s.replace(".", ",")] : [], conferme = () => L.slice(1).filter(x => x === L[0]).length;      // due riletture uguali, non una: uno zero tagliato puo' sembrare un 6
     // centro della riga in quel punto: la parola stessa, oppure le piu' vicine
     const vic = w ? v.r.p.filter(q => q.y1 && q.y1 - q.y > h * .5 && q.y1 - q.y < h * 1.6).sort((a, b) => Math.abs(a.x - x0) - Math.abs(b.x - x0)).slice(0, 3) : [], cy = w && certo && w.y1 ? (w.y + w.y1) / 2 : vic.length ? medianaDi(vic.map(q => (q.y + q.y1) / 2)) : v.r.y + v.r.h / 2, tagli = [[1.75, 60], [1.6, -44], [2, 84], [1.5, 44], [1.75, -70]];
-    if (x0 !== null) for (const [f, alta] of certo ? tagli : [tagli[0], tagli[2], tagli[3]]){ if (certo && L.slice(1).includes(L[0])) break;
+    if (x0 !== null) for (const [f, alta] of certo ? tagli : [tagli[0], tagli[2], tagli[3]]){ if (certo && conferme() >= 2) break;
       const z = conBordo(contrasta(ritaglia(tela, Math.max(0, x0), Math.max(0, cy - h * f / 2), x1 - x0, h * f, Math.abs(alta) / h))), q = alta > 0 ? await cifre(z) : (NUM_E.exec(((await righeDa(z, "ita", 7)).flatMap(r => r.p)[0] || {t: ""}).t) || ["", ""])[1].replace(".", ","); if (q) L.push(q); }
-    window.LX && LX.push([v.k, ...L]); const s = certo ? (L.slice(1).includes(L[0]) ? L[0] : "") : L.length === 3 && new Set(L).size === 1 ? L[0] : "", k = s ? converti(v.k, s, v.dopo || v.r.t, v.c, v.dec, v.fino) : null; delete v.no; delete v.x; Object.assign(v, k || {dubbio: "?", unita: v.k === "pcr" && !unitaPcr(v.dopo || v.r.t, v.fino), forse: L[0] && converti(v.k, L[0], v.dopo || v.r.t, v.c, v.dec, v.fino) ? L[0] : ""}); avanza((i + 1) / V.length); }
+    window.LX && LX.push([v.k, ...L]); const s = certo ? (conferme() >= 2 ? L[0] : "") : L.length === 3 && new Set(L).size === 1 ? L[0] : "", k = s ? converti(v.k, s, v.dopo || v.r.t, v.c, v.dec, v.fino) : null; delete v.no; delete v.x; Object.assign(v, k || {dubbio: "?", unita: v.k === "pcr" && !unitaPcr(v.dopo || v.r.t, v.fino), forse: L[0] && converti(v.k, L[0], v.dopo || v.r.t, v.c, v.dec, v.fino) ? L[0] : ""}); avanza((i + 1) / V.length); }
   const pre = righe.map(r => /(?:preliev|accettaz)\w*[^0-9]{0,30}(\d{2})[\/.\-](\d{2})[\/.\-](\d{4})/i.exec(r.t)).filter(Boolean).map(m => `${m[3]}-${m[2]}-${m[1]}`).find(d => d <= oggi() && d >= piuGG(oggi(), -30));
   const date_ = righe.flatMap(r => /nat[oa]\b|nascita/i.test(r.t) && !/preliev|accett|referto/i.test(r.t) ? [] : [...r.t.matchAll(/(\d{2})[\/.\-](\d{2})[\/.\-](\d{4})/g)].map(m => `${m[3]}-${m[2]}-${m[1]}`)).filter(d => d <= oggi() && d >= piuGG(oggi(), -30)).sort(); return {V: V.sort((a, b) => CATE.indexOf(a.c) - CATE.indexOf(b.c)), data: pre || date_[0] || "", mancano: solo ? cerca.filter(c => !V.some(v => v.k === c.k)) : []};
 }
